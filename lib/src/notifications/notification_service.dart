@@ -144,6 +144,63 @@ class NotificationService {
     }
   }
 
+  // --- Prep tracker ------------------------------------------------------
+
+  static const int _prepSummaryId = 2000;
+
+  /// Deadline reminders kept scheduled ahead (ids after [_prepSummaryId]).
+  static const int prepReminderSlots = 30;
+
+  static const NotificationDetails _prepDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'prep_deadlines',
+      'Prep deadlines',
+      channelDescription: 'Study-plan deadlines and weekly summaries',
+      importance: Importance.defaultImportance,
+      priority: Priority.defaultPriority,
+    ),
+    iOS: DarwinNotificationDetails(),
+    macOS: DarwinNotificationDetails(),
+    windows: WindowsNotificationDetails(),
+  );
+
+  /// Replaces the scheduled deadline reminders with [plan] (when → (title,
+  /// body)), at most [prepReminderSlots] of them.
+  Future<void> schedulePrepReminders(Map<DateTime, (String, String)> plan) async {
+    if (kIsWeb || !_ready) return;
+    await cancelPrepReminders();
+    var i = 0;
+    for (final e in plan.entries.take(prepReminderSlots)) {
+      final id = _prepSummaryId + 1 + i++;
+      final at = tz.TZDateTime.from(e.key, tz.local);
+      Future<void> schedule(AndroidScheduleMode mode) => _plugin.zonedSchedule(
+          id, e.value.$1, e.value.$2, at, _prepDetails,
+          androidScheduleMode: mode);
+      try {
+        await schedule(AndroidScheduleMode.exactAllowWhileIdle);
+      } catch (_) {
+        await schedule(AndroidScheduleMode.inexactAllowWhileIdle);
+      }
+    }
+  }
+
+  Future<void> cancelPrepReminders() async {
+    if (kIsWeb || !_ready) return;
+    for (var i = 1; i <= prepReminderSlots; i++) {
+      await _plugin.cancel(_prepSummaryId + i);
+    }
+  }
+
+  /// Shows the new weekly summary right away.
+  Future<void> showPrepSummary(String title, String body) async {
+    if (kIsWeb || !_ready) return;
+    try {
+      await _plugin.show(_prepSummaryId, title, body, _prepDetails);
+    } catch (_) {
+      // A missed banner is fine: the summary is on the Prep screen.
+    }
+  }
+
   tz.TZDateTime _nextInstanceOf(int hour, int minute) {
     final now = tz.TZDateTime.now(tz.local);
     var scheduled =

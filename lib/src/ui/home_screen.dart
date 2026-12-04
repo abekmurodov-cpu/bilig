@@ -8,6 +8,7 @@ import '../providers/study_providers.dart';
 import '../models/knowledge_item.dart';
 import '../practice/practice_models.dart';
 import '../providers/navigation.dart';
+import 'prep_screen.dart';
 import 'widgets/app_logo.dart';
 import 'stats_screen.dart';
 import 'widgets/forest_view.dart';
@@ -66,6 +67,7 @@ class HomeScreen extends ConsumerWidget {
             padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom) + gutter,
             children: [
               const TodayCard(),
+              const PrepCard(),
               const ExamCards(),
               const ForestView(),
               if (weak.isNotEmpty) ...[

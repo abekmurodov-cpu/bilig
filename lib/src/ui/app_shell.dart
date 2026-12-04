@@ -16,6 +16,7 @@ import '../l10n/app_strings.dart';
 import '../llm/quiz_prep.dart';
 import '../notifications/notification_providers.dart';
 import '../platform/due_signals.dart';
+import '../prep/prep_providers.dart';
 import '../providers/navigation.dart';
 import '../providers/settings_providers.dart';
 import '../providers/knowledge_providers.dart';
@@ -50,6 +51,8 @@ class _AppShellState extends ConsumerState<AppShell> {
       _autoSync();
       _autoBackup();
       _scheduleSignals();
+      // The Prep plan's newest summary and deadlines (a no-op when unset).
+      ref.read(prepProvider.notifier).refresh();
       ShareInbox.listen(_openShared);
       final initial = await ShareInbox.takeInitial();
       if (initial != null) _openShared(initial);
