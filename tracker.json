@@ -1,0 +1,241 @@
+{
+  "version": 1,
+  "updated": "2026-12-04T15:00:00+05:00",
+  "tracker_url": "https://claude.ai/artifact/CTdo42WYHCCoqNBi9CpkNS",
+  "summary": {
+    "week_ending": "2026-12-04",
+    "on_track": "Starting",
+    "text": "Baseline. LeetCode and Hugging Face are both at 0.",
+    "priorities": [
+      "AWS Cloud Practitioner Essentials (due Dec 15)",
+      "CV v1 (due Dec 15)",
+      "Start sending internship applications",
+      "Sign in to Skill Builder, StrataScratch, Coursera and DataTalks in the Claude app's built-in browser"
+    ]
+  },
+  "stats": {
+    "LeetCode": 0,
+    "Hugging Face": 0
+  },
+  "milestones": [
+    {
+      "title": "CV v1 done (1 page, GitHub + LinkedIn links)",
+      "due": "2026-12-15",
+      "area": "Career",
+      "status": "Not started"
+    },
+    {
+      "title": "First 10 internship applications sent",
+      "due": "2026-12-31",
+      "area": "Career",
+      "status": "Not started"
+    },
+    {
+      "title": "AWS Phase 1: Cloud Practitioner Essentials + Cloud Quest + free Builder Labs",
+      "due": "2026-12-31",
+      "area": "AWS",
+      "status": "Not started"
+    },
+    {
+      "title": "LeetCode: 25 SQL problems (SQL 50 list)",
+      "due": "2026-12-31",
+      "area": "SQL",
+      "status": "Not started"
+    },
+    {
+      "title": "Create AWS account (MFA, IAM user, billing alert)",
+      "due": "2027-01-05",
+      "area": "AWS",
+      "status": "Not started"
+    },
+    {
+      "title": "Data Engineering Zoomcamp: cohort starts (confirm exact date)",
+      "due": "2027-01-12",
+      "area": "Zoomcamp",
+      "status": "Not started"
+    },
+    {
+      "title": "LeetCode SQL 50 complete",
+      "due": "2027-01-31",
+      "area": "SQL",
+      "status": "Not started"
+    },
+    {
+      "title": "AWS Phase 2: Technical Essentials + boto3/Lambda scripts on GitHub",
+      "due": "2027-01-31",
+      "area": "AWS",
+      "status": "Not started"
+    },
+    {
+      "title": "30 internship applications sent",
+      "due": "2027-02-28",
+      "area": "Career",
+      "status": "Not started"
+    },
+    {
+      "title": "StrataScratch: 40 questions",
+      "due": "2027-02-28",
+      "area": "SQL",
+      "status": "Not started"
+    },
+    {
+      "title": "AWS Phase 3: analytics courses (Analytics 1+2, Athena, Serverless Analytics, Redshift, Kinesis)",
+      "due": "2027-03-15",
+      "area": "AWS",
+      "status": "Not started"
+    },
+    {
+      "title": "Andrew Ng ML Specialization complete",
+      "due": "2027-03-31",
+      "area": "ML/AI",
+      "status": "Not started"
+    },
+    {
+      "title": "AWS Certified Data Engineer – Associate (DEA-C01) passed",
+      "due": "2027-04-15",
+      "area": "AWS",
+      "status": "Not started"
+    },
+    {
+      "title": "Zoomcamp capstone (built on AWS) submitted (confirm deadline)",
+      "due": "2027-04-30",
+      "area": "Zoomcamp",
+      "status": "Not started"
+    },
+    {
+      "title": "Hugging Face LLM / Agents course complete",
+      "due": "2027-04-30",
+      "area": "ML/AI",
+      "status": "Not started"
+    },
+    {
+      "title": "AI project: Bedrock RAG over pipeline data, with evals + live demo",
+      "due": "2027-05-31",
+      "area": "ML/AI",
+      "status": "Not started"
+    },
+    {
+      "title": "LeetCode: 120 solved total",
+      "due": "2027-05-31",
+      "area": "SQL",
+      "status": "Not started"
+    },
+    {
+      "title": "Final CV + 3 mock interviews",
+      "due": "2027-05-31",
+      "area": "Career",
+      "status": "Not started"
+    }
+  ],
+  "path": [
+    {
+      "phase": "1. Basics",
+      "title": "AWS Cloud Practitioner Essentials",
+      "due": "2026-12-15",
+      "status": "Not started"
+    },
+    {
+      "phase": "1. Basics",
+      "title": "AWS Cloud Quest: Cloud Practitioner",
+      "due": "2026-12-24",
+      "status": "Not started"
+    },
+    {
+      "phase": "1. Basics",
+      "title": "Introduction to AWS Cloud – Builder Labs learning plan",
+      "due": "2026-12-31",
+      "status": "Not started"
+    },
+    {
+      "phase": "2. Core services",
+      "title": "Create account: MFA, IAM user, billing alert",
+      "due": "2027-01-05",
+      "status": "Not started"
+    },
+    {
+      "phase": "2. Core services",
+      "title": "AWS Technical Essentials",
+      "due": "2027-01-20",
+      "status": "Not started"
+    },
+    {
+      "phase": "2. Core services",
+      "title": "Practice: CLI + boto3 + S3-triggered Lambda (on GitHub)",
+      "due": "2027-01-31",
+      "status": "Not started"
+    },
+    {
+      "phase": "3. Data services",
+      "title": "Fundamentals of Analytics on AWS – Part 1",
+      "due": "2027-02-10",
+      "status": "Not started"
+    },
+    {
+      "phase": "3. Data services",
+      "title": "Fundamentals of Analytics on AWS – Part 2",
+      "due": "2027-02-20",
+      "status": "Not started"
+    },
+    {
+      "phase": "3. Data services",
+      "title": "Introduction to Amazon Athena",
+      "due": "2027-02-25",
+      "status": "Not started"
+    },
+    {
+      "phase": "3. Data services",
+      "title": "Serverless Analytics",
+      "due": "2027-03-01",
+      "status": "Not started"
+    },
+    {
+      "phase": "3. Data services",
+      "title": "Best Practices for Data Warehousing with Amazon Redshift",
+      "due": "2027-03-08",
+      "status": "Not started"
+    },
+    {
+      "phase": "3. Data services",
+      "title": "Intro courses: Kinesis, Step Functions / MWAA, Lake Formation",
+      "due": "2027-03-15",
+      "status": "Not started"
+    },
+    {
+      "phase": "4. Exam",
+      "title": "Exam Prep Standard Course: DEA-C01",
+      "due": "2027-03-25",
+      "status": "Not started"
+    },
+    {
+      "phase": "4. Exam",
+      "title": "Official Practice Question Set + review weak areas",
+      "due": "2027-04-10",
+      "status": "Not started"
+    },
+    {
+      "phase": "4. Exam",
+      "title": "Take DEA-C01 exam",
+      "due": "2027-04-15",
+      "status": "Not started"
+    },
+    {
+      "phase": "5. AI on AWS",
+      "title": "Fundamentals of Machine Learning and Artificial Intelligence",
+      "due": "2027-04-25",
+      "status": "Not started"
+    },
+    {
+      "phase": "5. AI on AWS",
+      "title": "Amazon Bedrock intro courses (LLMs, Knowledge Bases, agents)",
+      "due": "2027-05-10",
+      "status": "Not started"
+    },
+    {
+      "phase": "5. AI on AWS",
+      "title": "Optional: AWS Certified AI Practitioner exam",
+      "due": "2027-05-31",
+      "status": "Not started"
+    }
+  ],
+  "applications": []
+}
