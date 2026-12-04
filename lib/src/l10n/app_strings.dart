@@ -5,6 +5,7 @@ import '../llm/llm_provider.dart';
 import '../llm/quiz_prep.dart';
 import '../models/knowledge_item.dart';
 import '../practice/practice_models.dart';
+import '../prep/prep_feed.dart';
 import '../scheduler/spaced_repetition.dart';
 
 /// Interface languages. Only the app's own UI is translated; notes and
@@ -970,6 +971,82 @@ class AppStrings {
   String get reference => _t('Reference', 'Namuna', 'Эталон');
   String scored(int c, int n) =>
       _t('Scored $c / $n', 'Natija: $c / $n', 'Результат: $c / $n');
+
+  // --- Prep tracker ------------------------------------------------------
+  String get prepTitle => _t('Prep plan', 'Tayyorgarlik rejasi', 'План подготовки');
+  String get prepFeedUrl => _t('Feed address', 'Manba manzili', 'Адрес источника');
+  String get prepFeedHint => _t('Link to a tracker.json file',
+      'tracker.json fayliga havola', 'Ссылка на файл tracker.json');
+  String get prepFeedAbout => _t(
+        'Shows your study plan, deadlines and weekly summary on Home.',
+        'O‘quv rejangiz, muddatlar va haftalik xulosani Bosh sahifada ko‘rsatadi.',
+        'Показывает учебный план, сроки и итоги недели на главной.',
+      );
+  String get prepReminders =>
+      _t('Deadline reminders', 'Muddat eslatmalari', 'Напоминания о сроках');
+  String get prepRemindersAbout => _t(
+        '3 days before, the evening before and on the day; '
+            'and when a new weekly summary arrives',
+        '3 kun oldin, bir kun oldin kechqurun va o‘sha kuni; '
+            'yangi haftalik xulosa kelganda ham',
+        'За 3 дня, накануне вечером и в сам день; '
+            'а также когда приходят новые итоги недели',
+      );
+  String get prepRefresh => _t('Refresh', 'Yangilash', 'Обновить');
+  String prepUpdated(String when) =>
+      _t('Updated $when', 'Yangilandi: $when', 'Обновлено: $when');
+  String prepCouldNotLoad(String e) => _t('Could not load the plan: $e',
+      'Rejani yuklab bo‘lmadi: $e', 'Не удалось загрузить план: $e');
+  String get prepNothingDue => _t('No deadlines ahead',
+      'Oldinda muddatlar yo‘q', 'Впереди сроков нет');
+  String get prepNext => _t('Next', 'Keyingisi', 'Далее');
+  String prepDue(int days) => days < 0
+      ? _t('${-days} ${-days == 1 ? 'day' : 'days'} late',
+          '${-days} kun kechikdi',
+          'Просрочено на ${-days} ${_ruPlural(-days, 'день', 'дня', 'дней')}')
+      : days == 0
+          ? _t('Due today', 'Bugun', 'Сегодня')
+          : days == 1
+              ? _t('Due tomorrow', 'Ertaga', 'Завтра')
+              : _t('In $days days', '$days kundan keyin',
+                  'Через $days ${_ruPlural(days, 'день', 'дня', 'дней')}');
+  String get prepOverdue => _t('Overdue', 'Muddati o‘tgan', 'Просрочено');
+  String get prepComingUp => _t('Coming up', 'Yaqinlashayotganlar', 'Скоро');
+  String get prepThisWeek => _t('This week', 'Shu hafta', 'Эта неделя');
+  String get prepPriorities =>
+      _t('Next priorities', 'Keyingi vazifalar', 'Следующие шаги');
+  String get prepMilestones => _t('Milestones', 'Bosqichlar', 'Этапы');
+  String get prepPath => _t('Course path', 'Kurslar yo‘li', 'Путь курсов');
+  String get prepApplications => _t('Applications', 'Arizalar', 'Заявки');
+  String prepProgress(int done, int total) => _t('$done of $total done',
+      '$total tadan $done tasi bajarildi', 'Выполнено $done из $total');
+  String get prepOpenTracker =>
+      _t('Open full tracker', 'To‘liq jadvalni ochish', 'Открыть полный трекер');
+  String get prepNewSummary => _t('Your weekly summary is ready',
+      'Haftalik xulosangiz tayyor', 'Итоги недели готовы');
+  String get prepNoFeedYet => _t(
+        'Nothing read yet. Pull down to refresh.',
+        'Hali hech narsa o‘qilmadi. Yangilash uchun pastga torting.',
+        'Пока ничего не загружено. Потяните вниз, чтобы обновить.',
+      );
+  String prepPace(PrepPace p) => switch (p) {
+        PrepPace.ahead => _t('Ahead', 'Rejadan oldinda', 'С опережением'),
+        PrepPace.onTrack => _t('On track', 'Reja bo‘yicha', 'По плану'),
+        PrepPace.behind => _t('Behind', 'Rejadan ortda', 'Отставание'),
+        PrepPace.unknown => '',
+      };
+  String prepStatus(String status) => switch (status.toLowerCase()) {
+        'not started' => _t('Not started', 'Boshlanmagan', 'Не начато'),
+        'in progress' => _t('In progress', 'Jarayonda', 'В процессе'),
+        'done' => _t('Done', 'Bajarildi', 'Готово'),
+        'late' => _t('Late', 'Kechikkan', 'Просрочено'),
+        'to apply' => _t('To apply', 'Topshiriladi', 'Подать'),
+        'applied' => _t('Applied', 'Topshirildi', 'Подано'),
+        'interview' => _t('Interview', 'Suhbat', 'Собеседование'),
+        'offer' => _t('Offer', 'Taklif', 'Оффер'),
+        'rejected' => _t('Rejected', 'Rad etildi', 'Отказ'),
+        _ => status,
+      };
 
   // --- Enum labels -------------------------------------------------------
   String noteType(KnowledgeType t) => switch (t) {

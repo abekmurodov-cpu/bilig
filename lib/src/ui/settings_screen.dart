@@ -12,10 +12,12 @@ import '../llm/llm_providers.dart';
 import '../llm/quiz_prep.dart';
 import '../notifications/notification_providers.dart';
 import '../notifications/notification_service.dart';
+import '../prep/prep_providers.dart';
 import '../providers/knowledge_providers.dart';
 import '../providers/settings_providers.dart';
 import '../sync/sync_providers.dart';
 import '../sync/telegram_sync_service.dart';
+import 'prep_screen.dart';
 import 'theme.dart';
 import 'widgets/ios.dart';
 
@@ -32,6 +34,7 @@ class SettingsScreen extends ConsumerWidget {
           const _ThemeSection(),
           const _LanguageSection(),
           if (NotificationService.supported) const _RemindersSection(),
+          const _PrepSection(),
           const _LlmSection(),
           const DataSection(),
           const _TelegramSection(),
@@ -164,6 +167,91 @@ class _RemindersSection extends ConsumerWidget {
                   }
                 : null,
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The Prep plan's feed address and deadline reminders.
+class _PrepSection extends ConsumerStatefulWidget {
+  const _PrepSection();
+
+  @override
+  ConsumerState<_PrepSection> createState() => _PrepSectionState();
+}
+
+class _PrepSectionState extends ConsumerState<_PrepSection> {
+  late final _urlController =
+      TextEditingController(text: ref.read(prepProvider).url ?? '');
+
+  @override
+  void dispose() {
+    _urlController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    FocusScope.of(context).unfocus();
+    await ref.read(prepProvider.notifier).setUrl(_urlController.text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = context.s;
+    final prep = ref.watch(prepProvider);
+    final changed = _urlController.text.trim() != (prep.url ?? '');
+    return SettingsSection(
+      title: strings.prepTitle,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Text(strings.prepFeedAbout,
+                style: Theme.of(context).textTheme.bodySmall),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: TextField(
+              controller: _urlController,
+              autocorrect: false,
+              keyboardType: TextInputType.url,
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (_) => _save(),
+              decoration: InputDecoration(
+                labelText: strings.prepFeedUrl,
+                hintText: strings.prepFeedHint,
+                suffixIcon: changed
+                    ? IconButton(
+                        tooltip: strings.save,
+                        icon: const Icon(Icons.check),
+                        onPressed: _save,
+                      )
+                    : null,
+              ),
+            ),
+          ),
+          if (prep.enabled) ...[
+            if (NotificationService.supported)
+              IosSwitchTile(
+                title: Text(strings.prepReminders),
+                subtitle: Text(strings.prepRemindersAbout),
+                value: prep.reminders,
+                onChanged: (on) =>
+                    ref.read(prepProvider.notifier).setReminders(on),
+              ),
+            ListTile(
+              leading: const Icon(Icons.flag_outlined),
+              title: Text(strings.prepTitle),
+              subtitle: prep.error != null
+                  ? Text(strings.prepCouldNotLoad(prep.error!))
+                  : null,
+              trailing: const Icon(CupertinoIcons.chevron_right, size: 18),
+              onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const PrepScreen())),
+            ),
+          ],
         ],
       ),
     );

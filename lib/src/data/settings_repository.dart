@@ -46,6 +46,12 @@ class SettingsRepository {
   static const String kLastAutoBackup = 'lastAutoBackup';
   static const String kAiLog = 'aiLog';
   static const String kVoiceLocale = 'voiceLocale';
+  /// Prep tracker: the feed's address, the last copy read, the `updated`
+  /// stamp of the last summary announced, and whether deadlines remind.
+  static const String kPrepFeedUrl = 'prepFeedUrl';
+  static const String kPrepFeedCache = 'prepFeedCache';
+  static const String kPrepSeenUpdated = 'prepSeenUpdated';
+  static const String kPrepReminders = 'prepReminders';
 
   final Box? _box;
   final Map<String, Object?>? _memory;
