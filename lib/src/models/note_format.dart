@@ -1,10 +1,12 @@
 /// The formatting a note may use, Markdown style:
 ///
-/// - `**bold**`, `*italic*` or `_italic_`, `~~struck~~`, `` `code` ``
+/// - `**bold**` or `__bold__`, `*italic*` or `_italic_`, `~~struck~~`,
+///   `` `code` ``, `[links](https://…)` (shown as their words)
 /// - `$x^2$` inline formulas and `$$ … $$` formula blocks (LaTeX)
-/// - `# Heading` (up to three levels), `> quote`, `---`
-/// - `- item` / `* item` / `• item` lists and `1. item` numbered lists,
-///   indented by two spaces for a sub-item
+/// - `# Heading` (six levels, the last four drawn alike), `> quote`, `---`
+/// - `- item` / `* item` / `+ item` / `• item` lists, `- [ ] task` /
+///   `- [x] done` checklists and `1. item` numbered lists, indented by two
+///   spaces for a sub-item
 /// - fenced code blocks: ```` ``` ```` (optionally with a language)
 ///
 /// Notes are stored as typed; this parses them for display. [plainText]
@@ -27,10 +29,13 @@ class HeadingBlock extends NoteBlock {
 }
 
 class ListItemBlock extends NoteBlock {
-  const ListItemBlock(this.inlines, {this.number, this.depth = 0});
+  const ListItemBlock(this.inlines, {this.number, this.depth = 0, this.checked});
 
   /// The number of a numbered item; null for a bullet.
   final int? number;
+
+  /// For a checklist item, whether it is ticked; null for other items.
+  final bool? checked;
   final int depth;
   final List<Inline> inlines;
 }
@@ -62,7 +67,8 @@ class Inline {
       this.italic = false,
       this.strike = false,
       this.code = false,
-      this.math = false});
+      this.math = false,
+      this.link = false});
 
   final String text;
   final bool bold;
@@ -73,24 +79,30 @@ class Inline {
   /// [text] is a LaTeX formula.
   final bool math;
 
-  Inline styled({bool? bold, bool? italic, bool? strike}) => Inline(text,
+  /// [text] is the words of a link.
+  final bool link;
+
+  Inline styled({bool? bold, bool? italic, bool? strike, bool? link}) => Inline(text,
       bold: bold ?? this.bold,
       italic: italic ?? this.italic,
       strike: strike ?? this.strike,
       code: code,
-      math: math);
+      math: math,
+      link: link ?? this.link);
 }
 
 final _fence = RegExp(r'^\s*```\s*([\w+#.-]*)\s*$');
-final _heading = RegExp(r'^(#{1,3})\s+(.*)$');
-final _bullet = RegExp(r'^(\s*)[-*•]\s+(.*)$');
+final _heading = RegExp(r'^(#{1,6})\s+(.*)$');
+final _bullet = RegExp(r'^(\s*)[-*+•]\s+(.*)$');
+final _task = RegExp(r'^\[([ xX])\]\s+(.*)$');
+final _link = RegExp(r'^\[([^\]\n]+)\]\(([^)\s]+)\)');
 final _numbered = RegExp(r'^(\s*)(\d{1,3})[.)]\s+(.*)$');
 final _quote = RegExp(r'^>\s?(.*)$');
 final _rule = RegExp(r'^\s*(?:---+|\*\*\*+|___+)\s*$');
 
 /// Whether [text] uses any formatting (else it can be shown as typed).
 bool hasFormatting(String text) {
-  if (RegExp(r'\*\*|~~|`|\$[^\s$](?:[^$\n]*[^\s$])?\$(?!\d)|(^|\n)\s*(#{1,3}\s|[-*•]\s|\d{1,3}[.)]\s|>|```|---)')
+  if (RegExp(r'\*\*|(?<!_)__[^\s_]|~~|`|\[[^\]\n]+\]\([^)\s]+\)|\$[^\s$](?:[^$\n]*[^\s$])?\$(?!\d)|(^|\n)\s*(#{1,6}\s|[-*+•]\s|\d{1,3}[.)]\s|>|```|---)')
       .hasMatch(text)) {
     return true;
   }
@@ -164,8 +176,10 @@ List<NoteBlock> parseNote(String text) {
     final bullet = _bullet.firstMatch(line);
     if (bullet != null) {
       flush();
-      blocks.add(ListItemBlock(parseInline(bullet.group(2)!),
-          depth: (bullet.group(1)!.length ~/ 2).clamp(0, 3)));
+      final task = _task.firstMatch(bullet.group(2)!);
+      blocks.add(ListItemBlock(parseInline(task?.group(2) ?? bullet.group(2)!),
+          depth: (bullet.group(1)!.length ~/ 2).clamp(0, 3),
+          checked: task == null ? null : task.group(1) != ' '));
       continue;
     }
     final numbered = _numbered.firstMatch(line);
@@ -224,6 +238,18 @@ List<Inline> parseInline(String text) {
         }
       }
     }
+    // [words](address) shows its words.
+    if (rest.startsWith('[')) {
+      final link = _link.firstMatch(rest);
+      if (link != null) {
+        flushPlain();
+        for (final run in parseInline(link.group(1)!)) {
+          out.add(run.styled(link: true));
+        }
+        i += link.end;
+        continue;
+      }
+    }
     final wrap = _wrapAt(text, i);
     if (wrap != null) {
       flushPlain();
@@ -231,7 +257,7 @@ List<Inline> parseInline(String text) {
       final inner = parseInline(text.substring(i + marker.length, end));
       for (final run in inner) {
         out.add(run.styled(
-          bold: marker == '**' ? true : null,
+          bold: marker.length == 2 && marker != '~~' ? true : null,
           italic: marker == '*' || marker == '_' ? true : null,
           strike: marker == '~~' ? true : null,
         ));
@@ -246,24 +272,29 @@ List<Inline> parseInline(String text) {
   return out;
 }
 
-/// A `**…**`, `~~…~~`, `*…*` or `_…_` span starting at [i]: its marker and
-/// where its closing marker starts. Single `*`/`_` only around words, so
-/// "snake_case" and "2 * 3 * 4" stay as typed.
+/// A `**…**`, `__…__`, `~~…~~`, `*…*` or `_…_` span starting at [i]: its
+/// marker and where its closing marker starts. Single `*` and any `_` only
+/// around words, so "snake_case", "__init__x" and "2 * 3 * 4" stay as typed.
 (String, int)? _wrapAt(String text, int i) {
-  for (final marker in const ['**', '~~', '*', '_']) {
+  for (final marker in const ['**', '__', '~~', '*', '_']) {
     if (!text.startsWith(marker, i)) continue;
     final from = i + marker.length;
     if (from >= text.length || text[from].trim().isEmpty) continue;
-    if (marker.length == 1) {
+    final wordBound = marker.length == 1 || marker == '__';
+    if (wordBound) {
       final before = i == 0 ? ' ' : text[i - 1];
       if (RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(before)) continue;
+    }
+    // A run of underscores ("_____", a blank to fill) is not a marker.
+    if (marker.startsWith('_') && (text[from] == '_' || (i > 0 && text[i - 1] == '_'))) {
+      continue;
     }
     var end = text.indexOf(marker, from);
     while (end > 0) {
       final closesWord = text[end - 1].trim().isNotEmpty;
       final after = end + marker.length < text.length ? text[end + marker.length] : ' ';
       final wordAfter = RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(after);
-      if (closesWord && (marker.length == 2 || !wordAfter)) {
+      if (closesWord && (!wordBound || !wordAfter)) {
         // "**bold *both***": the bold closes on the last two stars.
         if (marker == '**' && text.startsWith('*', end + 2)) end++;
         return (marker, end);

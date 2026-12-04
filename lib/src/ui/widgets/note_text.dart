@@ -31,8 +31,13 @@ class NoteText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final base = style ?? theme.textTheme.bodyLarge!;
     final blocks = parseNote(text);
+    var base = style ?? theme.textTheme.bodyLarge!;
+    // On text already set heavy (a card's prompt, a page's cue) bold can't
+    // get any heavier, so the rest is set regular to let it stand out.
+    if ((base.fontWeight?.value ?? 400) >= 600 && _hasBold(blocks)) {
+      base = base.copyWith(fontWeight: FontWeight.w400);
+    }
     final center = textAlign == TextAlign.center;
     final children = <Widget>[];
     for (final block in blocks) {
@@ -58,10 +63,12 @@ class NoteText extends StatelessWidget {
         final scale = switch (level) { 1 => 1.35, 2 => 1.2, _ => 1.08 };
         return _rich(context, inlines,
             base.copyWith(fontSize: size * scale, fontWeight: FontWeight.w700, height: 1.25));
-      case ListItemBlock(:final inlines, :final number, :final depth):
-        final marker = number != null
-            ? '$number.'
-            : const ['•', '◦', '▪', '•'][depth.clamp(0, 3)];
+      case ListItemBlock(:final inlines, :final number, :final depth, :final checked):
+        final marker = checked != null
+            ? (checked ? '☑' : '☐')
+            : number != null
+                ? '$number.'
+                : const ['•', '◦', '▪', '•'][depth.clamp(0, 3)];
         return Padding(
           padding: EdgeInsets.only(left: depth * size * 1.2),
           child: Row(
@@ -69,7 +76,7 @@ class NoteText extends StatelessWidget {
             mainAxisSize: textAlign == TextAlign.center ? MainAxisSize.min : MainAxisSize.max,
             children: [
               SizedBox(
-                width: size * (number != null ? 1.8 : 1.2),
+                width: size * (number != null || checked != null ? 1.8 : 1.2),
                 child: Text(marker,
                     style: base.copyWith(
                         color: scheme.primary, fontWeight: FontWeight.w700)),
@@ -132,6 +139,12 @@ class NoteText extends StatelessWidget {
       if (run.bold) style = style.copyWith(fontWeight: FontWeight.w700);
       if (run.italic) style = style.copyWith(fontStyle: FontStyle.italic);
       if (run.strike) style = style.copyWith(decoration: TextDecoration.lineThrough);
+      if (run.link) {
+        style = style.copyWith(
+            color: scheme.primary,
+            decoration: TextDecoration.underline,
+            decorationColor: scheme.primary.withValues(alpha: 0.5));
+      }
       if (run.code) {
         style = style.copyWith(
           fontFamily: _mono,
@@ -144,6 +157,14 @@ class NoteText extends StatelessWidget {
     }
     return Text.rich(TextSpan(children: spans), textAlign: align ?? textAlign);
   }
+
+  static bool _hasBold(List<NoteBlock> blocks) => blocks.any((b) => switch (b) {
+        ParagraphBlock(:final inlines) ||
+        QuoteBlock(:final inlines) ||
+        ListItemBlock(:final inlines) =>
+          inlines.any((r) => r.bold),
+        _ => false,
+      });
 
   /// [text] with the highlighted phrases in it marked.
   List<TextSpan> _marked(BuildContext context, String text, TextStyle style) {
