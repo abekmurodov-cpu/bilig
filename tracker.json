@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-04T15:00:00+05:00",
+  "updated": "2026-12-04T15:50:00+05:00",
   "tracker_url": "https://claude.ai/artifact/CTdo42WYHCCoqNBi9CpkNS",
   "summary": {
     "week_ending": "2026-12-04",
@@ -10,7 +10,7 @@
       "AWS Cloud Practitioner Essentials (due Dec 15)",
       "CV v1 (due Dec 15)",
       "Start sending internship applications",
-      "Sign in to Skill Builder, StrataScratch, Coursera and DataTalks in the Claude app's built-in browser"
+      "Sign in to Skill Builder, HackerRank, DataLemur, Coursera and DataTalks in the Claude app's built-in browser"
     ]
   },
   "stats": {
@@ -73,10 +73,11 @@
       "status": "Not started"
     },
     {
-      "title": "StrataScratch: 40 questions",
+      "title": "HackerRank SQL: 40 problems + DataLemur free questions",
       "due": "2027-02-28",
       "area": "SQL",
-      "status": "Not started"
+      "status": "Not started",
+      "notes": "Replaced StrataScratch (paid). All free."
     },
     {
       "title": "AWS Phase 3: analytics courses (Analytics 1+2, Athena, Serverless Analytics, Redshift, Kinesis)",
