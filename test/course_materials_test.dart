@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -168,11 +169,54 @@ void main() {
     expect(MaterialKind.fromName('old.doc'), MaterialKind.other);
   });
 
-  test('typed page ranges', () {
-    expect(parsePageRanges('1-3, 7', 10), [1, 2, 3, 7]);
-    expect(parsePageRanges('5 – 3; 4 9-99', 10), [3, 4, 5, 9, 10]);
-    expect(parsePageRanges('0, 2,,x, 11-12', 10), [1, 2]);
-    expect(parsePageRanges('', 10), isEmpty);
+  group('notes from a page', () {
+    test('pages are taken one at a time, in the order tapped', () async {
+      final started = <int>[];
+      final gates = <int, Completer<List<String>>>{};
+      final done = <int, List<String>>{};
+      final noter = PageNoter(
+        make: (page) {
+          started.add(page);
+          return (gates[page] = Completer()).future;
+        },
+        onDone: (page, ids) => done[page] = ids,
+        onError: (_, _) {},
+      );
+      noter.request(3);
+      noter.request(1);
+      noter.request(3); // already waiting: ignored
+      await Future<void>.delayed(Duration.zero);
+      expect(started, [3]);
+      expect(noter.states.value[3]!.status, PageNoteStatus.working);
+      expect(noter.states.value[1]!.status, PageNoteStatus.queued);
+
+      gates[3]!.complete(['a', 'b']);
+      await Future<void>.delayed(Duration.zero);
+      expect(done[3], ['a', 'b']);
+      expect(noter.states.value[3]!.count, 2);
+      expect(started, [3, 1]);
+
+      gates[1]!.complete(const []);
+      await Future<void>.delayed(Duration.zero);
+      expect(noter.states.value[1]!.status, PageNoteStatus.done);
+      noter.dispose();
+    });
+
+    test('a failed page says so and the next one still runs', () async {
+      final errors = <int>[];
+      final noter = PageNoter(
+        make: (page) async => page == 1 ? throw Exception('no key') : ['x'],
+        onDone: (_, _) {},
+        onError: (page, _) => errors.add(page),
+      );
+      noter.request(1);
+      noter.request(2);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(errors, [1]);
+      expect(noter.states.value[1]!.status, PageNoteStatus.failed);
+      expect(noter.states.value[2]!.status, PageNoteStatus.done);
+      noter.dispose();
+    });
   });
 
   group('notes from reading', () {

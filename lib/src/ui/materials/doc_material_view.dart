@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../l10n/app_strings.dart';
 import '../../materials/course_material.dart';
 import '../../materials/doc_extract.dart';
+import '../../materials/material_providers.dart';
 import 'reader_common.dart';
 
 /// A Word, PowerPoint, Excel, OpenDocument or text file read as pages of
@@ -16,6 +18,8 @@ class DocMaterialView extends StatefulWidget {
     required this.controller,
     required this.onPage,
     required this.onAction,
+    required this.pageNotes,
+    required this.onPageNotes,
   });
 
   final CourseMaterial material;
@@ -23,6 +27,12 @@ class DocMaterialView extends StatefulWidget {
   final ReaderViewController controller;
   final void Function(int page, int total) onPage;
   final void Function(ReaderAction action, ReaderSelection selection) onAction;
+
+  /// Each page's notes state, for its corner button.
+  final ValueListenable<Map<int, PageNoteState>> pageNotes;
+
+  /// Take notes from a whole page.
+  final void Function(int page) onPageNotes;
 
   @override
   State<DocMaterialView> createState() => _DocMaterialViewState();
@@ -171,6 +181,14 @@ class _DocMaterialViewState extends State<DocMaterialView> {
                       _act(a);
                       state.clearSelection();
                     }),
+                  ContextMenuButtonItem(
+                    label: context.s.takeNotesFromPage,
+                    onPressed: () {
+                      state.hideToolbar();
+                      state.clearSelection();
+                      widget.onPageNotes(_page);
+                    },
+                  ),
                 ];
                 return AdaptiveTextSelectionToolbar.buttonItems(
                   anchors: state.contextMenuAnchors,
@@ -188,6 +206,15 @@ class _DocMaterialViewState extends State<DocMaterialView> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: PageNotesChip(
+                              page: _page,
+                              states: widget.pageNotes,
+                              noted: widget.material.notedPages.contains(_page),
+                              onTap: () => widget.onPageNotes(_page),
+                            ),
+                          ),
                           if (title != null && !widget.material.extension.startsWith('xls'))
                             Padding(
                               padding: const EdgeInsets.only(bottom: 12),

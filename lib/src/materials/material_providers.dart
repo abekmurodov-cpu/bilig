@@ -158,20 +158,73 @@ String materialTag(CourseMaterial material) => _clip(material.title, 40);
 
 String _clip(String s, int max) => s.length <= max ? s : '${s.substring(0, max).trimRight()}…';
 
-/// The pages named in [text] like "1-3, 7, 10–12", within 1..[total],
-/// in order and without repeats. Anything unreadable is skipped.
-List<int> parsePageRanges(String text, int total) {
-  final out = <int>{};
-  final cleaned = text.replaceAll(RegExp(r'\s*[-–—]\s*'), '-');
-  for (final part in cleaned.split(RegExp(r'[,;\s]+'))) {
-    final m = RegExp(r'^(\d+)(?:-(\d+))?$').firstMatch(part.trim());
-    if (m == null) continue;
-    var a = int.parse(m.group(1)!);
-    var b = int.tryParse(m.group(2) ?? '') ?? a;
-    if (a > b) (a, b) = (b, a);
-    for (var p = a.clamp(1, total); p <= b.clamp(1, total) && a <= total; p++) {
-      out.add(p);
-    }
+/// Where a page is in [PageNoter].
+enum PageNoteStatus { queued, working, done, failed }
+
+@immutable
+class PageNoteState {
+  const PageNoteState(this.status, {this.count = 0});
+
+  final PageNoteStatus status;
+
+  /// Notes made, once done.
+  final int count;
+}
+
+/// Makes notes from pages the student asks for, one page at a time, in the
+/// order asked. Each page's state is in [states] for its button to show.
+class PageNoter {
+  PageNoter({required this.make, required this.onDone, required this.onError});
+
+  /// Makes a page's notes; returns their ids.
+  final Future<List<String>> Function(int page) make;
+  final void Function(int page, List<String> ids) onDone;
+  final void Function(int page, Object error) onError;
+
+  final states = ValueNotifier<Map<int, PageNoteState>>(const {});
+  final List<int> _queue = [];
+  bool _busy = false;
+  bool _disposed = false;
+
+  bool isPending(int page) {
+    final s = states.value[page]?.status;
+    return s == PageNoteStatus.queued || s == PageNoteStatus.working;
   }
-  return out.toList()..sort();
+
+  /// Queues [page]; a page already waiting or being read is left alone.
+  void request(int page) {
+    if (_disposed || isPending(page)) return;
+    _queue.add(page);
+    _set(page, const PageNoteState(PageNoteStatus.queued));
+    _pump();
+  }
+
+  Future<void> _pump() async {
+    if (_busy || _queue.isEmpty || _disposed) return;
+    _busy = true;
+    final page = _queue.removeAt(0);
+    _set(page, const PageNoteState(PageNoteStatus.working));
+    try {
+      final ids = await make(page);
+      _set(page, PageNoteState(PageNoteStatus.done, count: ids.length));
+      if (!_disposed) onDone(page, ids);
+    } catch (e) {
+      _set(page, const PageNoteState(PageNoteStatus.failed));
+      if (!_disposed) onError(page, e);
+    } finally {
+      _busy = false;
+    }
+    await _pump();
+  }
+
+  void _set(int page, PageNoteState state) {
+    if (_disposed) return;
+    states.value = {...states.value, page: state};
+  }
+
+  void dispose() {
+    _disposed = true;
+    _queue.clear();
+    states.dispose();
+  }
 }

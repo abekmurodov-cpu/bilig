@@ -1,7 +1,10 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_strings.dart';
 import '../../materials/course_material.dart';
+import '../../materials/material_providers.dart';
 
 /// What the reader does with a marked passage.
 enum ReaderAction { highlight, note, explain }
@@ -95,4 +98,69 @@ List<TextSpan> markedSpans(
   }
   if (cursor < text.length) out.add(TextSpan(text: text.substring(cursor), style: style));
   return out;
+}
+
+/// The small button in a page's corner that turns the page into notes, and
+/// shows how that is going: waiting, writing, or done with how many.
+class PageNotesChip extends StatelessWidget {
+  const PageNotesChip({
+    super.key,
+    required this.page,
+    required this.states,
+    required this.noted,
+    required this.onTap,
+  });
+
+  final int page;
+  final ValueListenable<Map<int, PageNoteState>> states;
+
+  /// Notes were made from this page before.
+  final bool noted;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = context.s;
+    final scheme = Theme.of(context).colorScheme;
+    return ValueListenableBuilder<Map<int, PageNoteState>>(
+      valueListenable: states,
+      builder: (context, all, _) {
+        final state = all[page];
+        final (Widget icon, String? label, String tip, bool accent) = switch (state?.status) {
+          PageNoteStatus.queued => (Icon(Icons.schedule, size: 15, color: scheme.primary), null, strings.pageNotesQueued, false),
+          PageNoteStatus.working => (const CupertinoActivityIndicator(radius: 7), null, strings.pageNotesWorking, false),
+          PageNoteStatus.done => (Icon(Icons.check_circle, size: 15, color: scheme.primary), '${state!.count}', strings.pageNoted, true),
+          PageNoteStatus.failed => (Icon(Icons.refresh, size: 15, color: scheme.error), strings.pageNotesButton, strings.takeNotesFromPage, false),
+          null when noted => (Icon(Icons.check_circle, size: 15, color: scheme.primary), null, strings.pageNoted, true),
+          null => (Icon(Icons.auto_awesome, size: 15, color: scheme.primary), strings.pageNotesButton, strings.takeNotesFromPage, false),
+        };
+        return Tooltip(
+          message: tip,
+          child: Material(
+            color: accent
+                ? scheme.primaryContainer.withValues(alpha: 0.95)
+                : scheme.surfaceContainerHighest.withValues(alpha: 0.92),
+            elevation: 2,
+            shadowColor: const Color(0x33000000),
+            shape: const StadiumBorder(),
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: onTap,
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: label == null ? 8 : 10, vertical: 6),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  icon,
+                  if (label != null) ...[
+                    const SizedBox(width: 5),
+                    Text(label,
+                        style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600)),
+                  ],
+                ]),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
 }

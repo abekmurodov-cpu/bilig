@@ -25,7 +25,7 @@ import 'reader_common.dart';
 const _uuid = Uuid();
 
 /// Reads one course material with the reading tools: highlight, make a note,
-/// explain, and notes from the pages the student picks.
+/// explain, and notes from a whole page with one tap on its corner button.
 class ReaderScreen extends ConsumerStatefulWidget {
   const ReaderScreen({super.key, required this.materialId});
 
@@ -42,8 +42,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// The document's pages as text (not for PDFs), for the page picker.
   DocContent? _content;
 
-  /// Notes being made from picked pages, while it runs.
-  final _run = ValueNotifier<_PageRun?>(null);
+  /// Pages being turned into notes, one at a time.
+  late final PageNoter _pageNoter;
   int _page = 1;
   int _total = 0;
   Timer? _savePage;
@@ -60,6 +60,15 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     super.initState();
     _initial = ref.read(materialsProvider.notifier).byId(widget.materialId)!;
     _page = _initial.lastPage;
+    _pageNoter = PageNoter(
+      make: _makePageNotes,
+      onDone: _pageNotesDone,
+      onError: (page, e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e is _NoText ? context.s.pageNoText : '$e')));
+      },
+    );
     _loaded = _load();
     unawaited(ref.read(materialsProvider.notifier).put(_initial.copyWith(openedAt: DateTime.now())));
   }
@@ -67,8 +76,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   @override
   void dispose() {
     _savePage?.cancel();
-    _run.value?.cancelled = true;
-    _run.dispose();
+    _pageNoter.dispose();
     super.dispose();
   }
 
@@ -106,29 +114,47 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     });
   }
 
-  /// Asks which pages to make notes from, then makes them.
-  Future<void> _pickPages() async {
+  /// Takes notes from a whole [page]: queued, so pages can be tapped one
+  /// after another while reading. A page with notes asks first.
+  void _requestPageNotes(int page, {bool again = false}) {
     final strings = context.s;
+    final messenger = ScaffoldMessenger.of(context);
     if (ref.read(llmProvider) == null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(strings.readingNeedsAi)));
+      messenger.showSnackBar(SnackBar(content: Text(strings.readingNeedsAi)));
       return;
     }
-    if (_run.value != null || _total == 0) return;
-    final content = _content;
-    final pages = await showModalBottomSheet<List<int>>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => _PagePicker(
-        total: _total,
-        current: _page,
-        noted: _material.notedPages,
-        label: (n) => _pageLabel(n),
-        preview: content == null ? null : (n) => _previewOf(content.pages[n - 1]),
-      ),
-    );
-    if (pages == null || pages.isEmpty || !mounted) return;
-    await _notePages(pages);
+    if (_pageNoter.isPending(page)) return;
+    if (!again && _material.notedPages.contains(page)) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(SnackBar(
+        content: Text(strings.pageAlreadyNoted),
+        action: SnackBarAction(label: strings.again, onPressed: () => _requestPageNotes(page, again: true)),
+      ));
+      return;
+    }
+    _pageNoter.request(page);
+  }
+
+  Future<List<String>> _makePageNotes(int page) async {
+    final text = await _view.pageText(page);
+    if (text.trim().length < 40) throw _NoText();
+    final ids = await _assistant.notesFromPage(text, page: page);
+    final m = _material;
+    await ref.read(materialsProvider.notifier).put(m.copyWith(notedPages: {...m.notedPages, page}));
+    return ids;
+  }
+
+  void _pageNotesDone(int page, List<String> ids) {
+    if (!mounted) return;
+    final strings = context.s;
+    final assistant = _assistant;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(
+      content: Text(ids.isEmpty ? strings.alreadyNoted : strings.pageNotesDone(ids.length, _pageLabel(page))),
+      action: ids.isEmpty ? null : SnackBarAction(label: strings.undo, onPressed: () => assistant.undo(ids)),
+      duration: const Duration(seconds: 6),
+    ));
   }
 
   String _pageLabel(int n) {
@@ -139,57 +165,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       'pdf' => context.s.pageN(n),
       _ => context.s.sectionN(n),
     };
-  }
-
-  static String _previewOf(DocPage page) {
-    final text = page.blocks.map((b) => b.plain).join(' ').replaceAll(RegExp(r'\s+'), ' ').trim();
-    return text.length > 90 ? '${text.substring(0, 90)}…' : text;
-  }
-
-  /// Makes notes from [pages] one at a time, then offers to undo them all.
-  Future<void> _notePages(List<int> pages) async {
-    final strings = context.s;
-    final messenger = ScaffoldMessenger.of(context);
-    final assistant = _assistant;
-    final run = _PageRun(pages);
-    _run.value = run;
-    final ids = <String>[];
-    var used = 0;
-    String? error;
-    for (final page in pages) {
-      if (run.cancelled) break;
-      run.page = page;
-      _run.value = run.copy();
-      try {
-        final text = await _view.pageText(page);
-        if (text.trim().length >= 40) {
-          ids.addAll(await assistant.notesFromPage(text, page: page));
-          used++;
-          final m = _material;
-          await ref.read(materialsProvider.notifier).put(m.copyWith(notedPages: {...m.notedPages, page}));
-        }
-      } catch (e) {
-        error = '$e';
-        break;
-      }
-      run.done++;
-      if (mounted) _run.value = run.copy();
-    }
-    if (!mounted) return;
-    _run.value = null;
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(SnackBar(
-      content: Text(error ??
-          (used == 0
-              ? strings.pageTooShort
-              : ids.isEmpty
-                  ? strings.alreadyNoted
-                  : strings.notesFromPagesDone(ids.length, used))),
-      action: ids.isEmpty
-          ? null
-          : SnackBarAction(label: strings.undo, onPressed: () => assistant.undo(ids)),
-      duration: const Duration(seconds: 8),
-    ));
   }
 
   // --- Reading tools ---------------------------------------------------------
@@ -475,7 +450,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final noteCount = ref.watch(knowledgeListProvider.select((s) => (s.asData?.value ?? const <KnowledgeItem>[])
         .where((n) => n.category == m.category && n.tags.contains(tag))
         .length));
-    final aiOn = ref.watch(llmProvider) != null;
     final isImage = m.kind == MaterialKind.image;
 
     return Scaffold(
@@ -490,12 +464,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           ],
         ),
         actions: [
-          if (!isImage)
-            IconButton(
-              tooltip: strings.notesFromPages,
-              onPressed: _pickPages,
-              icon: Icon(Icons.auto_awesome_outlined, color: aiOn ? null : theme.disabledColor),
-            ),
           if (!isImage)
             IconButton(
               tooltip: strings.highlights,
@@ -539,6 +507,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               controller: _view,
               onPage: _onPage,
               onAction: _onAction,
+              pageNotes: _pageNoter.states,
+              onPageNotes: _requestPageNotes,
             );
           } else if (isImage) {
             view = Stack(children: [
@@ -571,20 +541,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     controller: _view,
                     onPage: _onPage,
                     onAction: _onAction,
+                    pageNotes: _pageNoter.states,
+                    onPageNotes: _requestPageNotes,
                   );
           }
-          return Stack(children: [
-            Positioned.fill(child: view),
-            if (!isImage)
-              Positioned(
-                top: 10,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: _PageRunPill(run: _run),
-                ),
-              ),
-          ]);
+          return view;
         },
       ),
     );
@@ -601,196 +562,8 @@ class _Loaded {
   final DocContent? content;
 }
 
-/// Notes being made from picked pages: which, how far, and whether to stop.
-class _PageRun {
-  _PageRun(this.pages);
-
-  final List<int> pages;
-  int done = 0;
-  int? page;
-  bool cancelled = false;
-
-  _PageRun copy() => _PageRun(pages)
-    ..done = done
-    ..page = page
-    ..cancelled = cancelled;
-}
-
-/// Shows progress while notes are made from picked pages, with Cancel.
-class _PageRunPill extends StatelessWidget {
-  const _PageRunPill({required this.run});
-
-  final ValueNotifier<_PageRun?> run;
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = context.s;
-    final scheme = Theme.of(context).colorScheme;
-    return ValueListenableBuilder<_PageRun?>(
-      valueListenable: run,
-      builder: (context, r, _) {
-        if (r == null) return const SizedBox.shrink();
-        return Container(
-          padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerHighest.withValues(alpha: 0.97),
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 8)],
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            const CupertinoActivityIndicator(radius: 7),
-            const SizedBox(width: 10),
-            Text(strings.notingPage(r.page ?? r.pages.first, r.done, r.pages.length),
-                style: Theme.of(context).textTheme.labelMedium),
-            TextButton(
-              onPressed: r.cancelled
-                  ? null
-                  : () {
-                      // Stops after the page being read now.
-                      run.value?.cancelled = true;
-                      run.value = run.value?.copy();
-                    },
-              child: Text(strings.cancel),
-            ),
-          ]),
-        );
-      },
-    );
-  }
-}
-
-/// Lets the student tick the pages to make notes from, or type a range.
-class _PagePicker extends StatefulWidget {
-  const _PagePicker({
-    required this.total,
-    required this.current,
-    required this.noted,
-    required this.label,
-    this.preview,
-  });
-
-  final int total;
-  final int current;
-  final Set<int> noted;
-  final String Function(int page) label;
-  final String Function(int page)? preview;
-
-  @override
-  State<_PagePicker> createState() => _PagePickerState();
-}
-
-class _PagePickerState extends State<_PagePicker> {
-  late final Set<int> _chosen = {if (!widget.noted.contains(widget.current)) widget.current};
-  final _range = TextEditingController();
-  final _scroll = ScrollController();
-
-  @override
-  void dispose() {
-    _range.dispose();
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  void _set(Iterable<int> pages) => setState(() {
-        _chosen
-          ..clear()
-          ..addAll(pages);
-      });
-
-  @override
-  Widget build(BuildContext context) {
-    final strings = context.s;
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final chosen = _chosen.toList()..sort();
-    return SafeArea(
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.8,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-              child: Text(strings.notesFromPages, style: theme.textTheme.titleLarge),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-              child: Text(strings.pickPagesHint,
-                  style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                ActionChip(label: Text(strings.thisPage), onPressed: () => _set([widget.current])),
-                ActionChip(
-                    label: Text(strings.allPages),
-                    onPressed: () => _set([for (var p = 1; p <= widget.total; p++) p])),
-                ActionChip(label: Text(strings.noPages), onPressed: () => _set(const [])),
-                SizedBox(
-                  width: 190,
-                  child: TextField(
-                    controller: _range,
-                    keyboardType: TextInputType.text,
-                    decoration: InputDecoration(
-                      isDense: true,
-                      hintText: strings.pageRangeHint,
-                      border: const OutlineInputBorder(),
-                    ),
-                    onChanged: (v) {
-                      final pages = parsePageRanges(v, widget.total);
-                      if (pages.isNotEmpty) _set(pages);
-                    },
-                  ),
-                ),
-              ]),
-            ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: Scrollbar(
-                controller: _scroll,
-                child: ListView.builder(
-                  controller: _scroll,
-                  itemCount: widget.total,
-                  itemBuilder: (context, i) {
-                    final page = i + 1;
-                    final preview = widget.preview?.call(page);
-                    return CheckboxListTile(
-                      value: _chosen.contains(page),
-                      dense: true,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      onChanged: (on) => setState(() => on == true ? _chosen.add(page) : _chosen.remove(page)),
-                      title: Text(
-                        widget.label(page) + (page == widget.current ? '  ·  ${strings.thisPage}' : ''),
-                        style: page == widget.current ? const TextStyle(fontWeight: FontWeight.w600) : null,
-                      ),
-                      subtitle: preview == null || preview.isEmpty
-                          ? null
-                          : Text(preview, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      secondary: widget.noted.contains(page)
-                          ? Tooltip(
-                              message: strings.pageNoted,
-                              child: Icon(Icons.check_circle, color: scheme.primary, size: 20),
-                            )
-                          : null,
-                    );
-                  },
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: FilledButton.icon(
-                onPressed: chosen.isEmpty ? null : () => Navigator.pop(context, chosen),
-                icon: const Icon(Icons.auto_awesome),
-                label: Text(strings.makeNotesFromPages(chosen.length)),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
+/// A page with too little text to take notes from.
+class _NoText implements Exception {}
 
 class _ExplainSheet extends StatelessWidget {
   const _ExplainSheet({required this.passage, required this.answer, required this.onSave});

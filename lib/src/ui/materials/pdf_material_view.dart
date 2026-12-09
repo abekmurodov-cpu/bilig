@@ -1,10 +1,12 @@
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../../l10n/app_strings.dart';
 import '../../materials/course_material.dart';
+import '../../materials/material_providers.dart';
 import 'reader_common.dart';
 
 /// A PDF with selectable text, its highlights drawn on the pages, and the
@@ -18,6 +20,8 @@ class PdfMaterialView extends StatefulWidget {
     required this.controller,
     required this.onPage,
     required this.onAction,
+    required this.pageNotes,
+    required this.onPageNotes,
   });
 
   final CourseMaterial material;
@@ -28,6 +32,12 @@ class PdfMaterialView extends StatefulWidget {
   final ReaderViewController controller;
   final void Function(int page, int total) onPage;
   final void Function(ReaderAction action, ReaderSelection selection) onAction;
+
+  /// Each page's notes state, for its corner button.
+  final ValueListenable<Map<int, PageNoteState>> pageNotes;
+
+  /// Take notes from a whole page.
+  final void Function(int page) onPageNotes;
 
   @override
   State<PdfMaterialView> createState() => _PdfMaterialViewState();
@@ -88,6 +98,16 @@ class _PdfMaterialViewState extends State<PdfMaterialView> {
     );
   }
 
+  /// The page under a point of the viewer (where the menu was opened).
+  int? _pageAt(Offset local) {
+    if (!_pdf.isReady) return null;
+    final box = context.findRenderObject();
+    if (box is! RenderBox) return null;
+    final doc = _pdf.globalToDocument(box.localToGlobal(local));
+    if (doc == null) return null;
+    return _pdf.getPdfPageHitTestResult(doc, useDocumentLayoutCoordinates: true)?.page.pageNumber;
+  }
+
   /// Draws the page's highlights: one rounded box per line of each mark.
   void _paint(ui.Canvas canvas, Rect pageRect, PdfPage page) {
     final marks = [
@@ -138,9 +158,32 @@ class _PdfMaterialViewState extends State<PdfMaterialView> {
         if (page != null && _total > 0) widget.onPage(page, _total);
       },
       customizeContextMenuItems: (params, items) {
-        if (!params.textSelectionDelegate.hasSelectedText) return;
-        items.addAll(readerMenuItems(context, onAction: (a) => _act(params, a)));
+        if (params.textSelectionDelegate.hasSelectedText) {
+          items.addAll(readerMenuItems(context, onAction: (a) => _act(params, a)));
+        }
+        final page = _pageAt(params.anchorA) ?? _pdf.pageNumber;
+        if (page != null) {
+          items.add(ContextMenuButtonItem(
+            label: context.s.takeNotesFromPage,
+            onPressed: () {
+              params.dismissContextMenu();
+              widget.onPageNotes(page);
+            },
+          ));
+        }
       },
+      pageOverlaysBuilder: (context, pageRect, page) => [
+        Positioned(
+          top: 8,
+          right: 8,
+          child: PageNotesChip(
+            page: page.pageNumber,
+            states: widget.pageNotes,
+            noted: widget.material.notedPages.contains(page.pageNumber),
+            onTap: () => widget.onPageNotes(page.pageNumber),
+          ),
+        ),
+      ],
       pagePaintCallbacks: [_paint],
     );
     final path = widget.path;
