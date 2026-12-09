@@ -164,6 +164,14 @@ class LoggedLlm implements LlmProvider {
       _log('notesFromText', () => inner.notesFromText(text));
 
   @override
+  Future<List<NoteDraft>> notesFromPassage(String passage, {String? context}) =>
+      _log('notesFromPassage', () => inner.notesFromPassage(passage, context: context));
+
+  @override
+  Future<String> explainPassage(String passage, {String? context}) =>
+      _log('explainPassage', () => inner.explainPassage(passage, context: context));
+
+  @override
   Future<String> transcribe(Attachment audio) =>
       _log('transcribe', () => inner.transcribe(audio));
 

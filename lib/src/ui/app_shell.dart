@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../capture/share_inbox.dart';
 import '../data/auto_backup.dart';
 import '../l10n/app_strings.dart';
+import 'widgets/file_io.dart';
 import '../llm/quiz_prep.dart';
 import '../notifications/notification_providers.dart';
 import '../platform/due_signals.dart';
@@ -535,10 +536,12 @@ class _DropZoneState extends State<_DropZone> {
     if (!_desktop) return widget.child;
     final scheme = Theme.of(context).colorScheme;
     return DropTarget(
-      onDragEntered: (_) => setState(() => _over = true),
+      onDragEntered: (_) => setState(() => _over = ownDropTargets == 0),
       onDragExited: (_) => setState(() => _over = false),
       onDragDone: (details) async {
         setState(() => _over = false);
+        // A screen on top (course materials) takes this drop itself.
+        if (ownDropTargets > 0) return;
         final files = [
           for (final f in details.files) (f.name, await f.readAsBytes()),
         ];

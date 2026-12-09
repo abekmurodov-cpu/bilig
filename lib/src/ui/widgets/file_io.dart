@@ -40,3 +40,18 @@ Future<(String, Uint8List)?> pickFile(String label, List<String> extensions) asy
   if (file == null) return null;
   return (file.name, await file.readAsBytes());
 }
+
+/// Lets the student pick several files with one of [extensions] (any file
+/// on phones). Returns their names and bytes; empty when cancelled.
+Future<List<(String, Uint8List)>> pickFiles(String label, List<String> extensions) async {
+  final files = await openFiles(acceptedTypeGroups: [
+    _isMobile
+        ? const XTypeGroup(label: 'any')
+        : XTypeGroup(label: label, extensions: extensions),
+  ]);
+  return [for (final f in files) (f.name, await f.readAsBytes())];
+}
+
+/// Screens that take dropped files themselves count up here while shown, so
+/// the app-wide drop zone leaves those drops to them.
+int ownDropTargets = 0;

@@ -169,6 +169,14 @@ abstract class LlmProvider {
   /// Splits pasted study text (a lecture summary, an article) into notes.
   Future<List<NoteDraft>> notesFromText(String text);
 
+  /// One to three notes about a [passage] the student marked while reading,
+  /// with the text around it as [context] (a page) so terms make sense.
+  Future<List<NoteDraft>> notesFromPassage(String passage, {String? context});
+
+  /// Explains a [passage] the student marked while reading, simply, in a
+  /// few sentences, using the text around it ([context]).
+  Future<String> explainPassage(String passage, {String? context});
+
   /// Writes down what is said in a voice recording, in its own language.
   Future<String> transcribe(Attachment audio);
 

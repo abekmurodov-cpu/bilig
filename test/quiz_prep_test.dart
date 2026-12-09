@@ -73,6 +73,12 @@ class FakeLlm implements LlmProvider {
   Future<List<NoteDraft>> notesFromText(String text) =>
       throw UnimplementedError();
   @override
+  Future<List<NoteDraft>> notesFromPassage(String passage, {String? context}) =>
+      throw UnimplementedError();
+  @override
+  Future<String> explainPassage(String passage, {String? context}) =>
+      throw UnimplementedError();
+  @override
   Future<String> transcribe(Attachment audio) => throw UnimplementedError();
 }
 

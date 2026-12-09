@@ -88,17 +88,20 @@ class KnowledgeListNotifier extends AsyncNotifier<List<KnowledgeItem>> {
   /// Saves several new notes at once (from a photo, a paste or an import),
   /// with one list refresh. A [category] is given to every note, or with
   /// [onlyMissing] only to notes that have none.
-  Future<void> addDrafts(List<NoteDraft> drafts,
+  Future<List<String>> addDrafts(List<NoteDraft> drafts,
       {String? category, String? topic, bool onlyMissing = false}) async {
     final now = DateTime.now();
+    final ids = <String>[];
     final typed = _existingCategory(category);
     final typedTopic = _existingTopic(category, topic);
     for (final d in drafts) {
       final back = d.back?.trim();
       final code = d.type == KnowledgeType.code ? back ?? '' : '';
       final drills = code.isNotEmpty ? generateCodeDrills(code) : null;
+      final id = _uuid.v4();
+      ids.add(id);
       await _save(KnowledgeItem(
-        id: _uuid.v4(),
+        id: id,
         front: d.front.trim(),
         back: back == null || back.isEmpty ? null : back,
         type: d.type,
@@ -117,6 +120,7 @@ class KnowledgeListNotifier extends AsyncNotifier<List<KnowledgeItem>> {
       ));
     }
     await _refresh();
+    return ids;
   }
 
   /// Brings in notes from a .bilig file. A backup restores: notes already

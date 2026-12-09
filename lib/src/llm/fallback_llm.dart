@@ -96,6 +96,14 @@ class FallbackLlm implements LlmProvider {
       _run((l) => l.notesFromText(text));
 
   @override
+  Future<List<NoteDraft>> notesFromPassage(String passage, {String? context}) =>
+      _run((l) => l.notesFromPassage(passage, context: context));
+
+  @override
+  Future<String> explainPassage(String passage, {String? context}) =>
+      _run((l) => l.explainPassage(passage, context: context));
+
+  @override
   Future<String> transcribe(Attachment audio) =>
       _runIf((l) => l.canTranscribe, (l) => l.transcribe(audio));
 

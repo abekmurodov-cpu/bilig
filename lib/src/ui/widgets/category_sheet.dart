@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_strings.dart';
+import '../../materials/material_providers.dart';
 import '../../models/knowledge_item.dart';
 import '../../models/note_search.dart';
 import '../../practice/practice_models.dart';
 import '../../providers/knowledge_providers.dart';
 import '../../providers/navigation.dart';
 import '../capture_screen.dart';
+import '../materials/materials_screen.dart';
 import '../note_paper_screen.dart';
 import 'category_tree.dart';
 import 'ios.dart';
@@ -65,6 +67,10 @@ class _CategorySheet extends ConsumerWidget {
     );
     if (name == null) return;
     await ref.read(knowledgeListProvider.notifier).rename(category, name, topic: topic);
+    final clean = name.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (topic == null && clean.isNotEmpty && clean != category) {
+      await ref.read(materialsProvider.notifier).renameCategory(category, clean);
+    }
     if (topic == null && context.mounted && name.trim().isNotEmpty) Navigator.pop(context);
   }
 
@@ -199,6 +205,21 @@ class _CategorySheet extends ConsumerWidget {
                 icon: const Icon(Icons.menu_book_outlined),
                 label: Text(strings.readAsPage),
               ),
+              if (!_ungrouped)
+                TextButton.icon(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    Navigator.of(host).push(MaterialPageRoute(
+                      builder: (_) => MaterialsScreen(category: category),
+                    ));
+                  },
+                  icon: Badge(
+                    isLabelVisible: ref.watch(courseMaterialsProvider(category)).isNotEmpty,
+                    label: Text('${ref.watch(courseMaterialsProvider(category)).length}'),
+                    child: const Icon(Icons.auto_stories_outlined),
+                  ),
+                  label: Text(strings.materials),
+                ),
               TextButton.icon(
                 onPressed: () {
                   Navigator.pop(context);

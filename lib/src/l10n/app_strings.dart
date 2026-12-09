@@ -1118,6 +1118,71 @@ class AppStrings {
             'Siz tanlagan turkumdagi barcha qaydlar.',
             'Все заметки выбранной категории.'),
       };
+
+  // --- Course materials ---------------------------------------------------
+  String get materials => _t('Materials', 'Materiallar', 'Материалы');
+  String get addMaterial => _t('Add material', 'Material qo‘shish', 'Добавить материал');
+  String get materialsEmpty => _t(
+      'Attach lecture slides, PDFs, Word, Excel or PowerPoint files to read them here, mark what matters and turn it into notes.',
+      'Ma’ruza slaydlari, PDF, Word, Excel yoki PowerPoint fayllarini biriktiring: shu yerda o‘qing, muhimini belgilang va qaydlarga aylantiring.',
+      'Прикрепите слайды лекций, PDF, Word, Excel или PowerPoint, чтобы читать их здесь, отмечать главное и превращать в заметки.');
+  String get materialsDropHint => _t('Or drop files here', 'Yoki fayllarni shu yerga tashlang', 'Или перетащите файлы сюда');
+  String materialsAdded(int n) => _t(
+      n == 1 ? '1 material added' : '$n materials added',
+      '$n ta material qo‘shildi',
+      n == 1 ? 'Добавлен 1 материал' : 'Добавлено материалов: $n');
+  String materialTooBig(String name) => _t('$name is over 100 MB', '$name 100 MB dan katta', '$name больше 100 МБ');
+  String get deleteMaterial => _t('Delete material?', 'Material o‘chirilsinmi?', 'Удалить материал?');
+  String get deleteMaterialBody => _t(
+      'The file and its highlights are removed. Notes made from it stay.',
+      'Fayl va uning belgilari o‘chiriladi. Undan yaratilgan qaydlar qoladi.',
+      'Файл и его выделения будут удалены. Заметки из него останутся.');
+  String get renameMaterial => _t('Rename', 'Nomini o‘zgartirish', 'Переименовать');
+  String get openElsewhere => _t('Open in another app', 'Boshqa ilovada ochish', 'Открыть в другом приложении');
+  String get cantPreview => _t(
+      'Bilig can’t show this kind of file. Open it in another app, or save it as PDF or .docx/.xlsx/.pptx to read it here.',
+      'Bilig bu turdagi faylni ko‘rsata olmaydi. Uni boshqa ilovada oching yoki o‘qish uchun PDF yoki .docx/.xlsx/.pptx qilib saqlang.',
+      'Bilig не умеет показывать такие файлы. Откройте его в другом приложении или сохраните как PDF или .docx/.xlsx/.pptx.');
+  String get fileMissing => _t('The file is missing.', 'Fayl topilmadi.', 'Файл не найден.');
+  String pageOf(int page, int total) => _t('Page $page of $total', '$page / $total sahifa', 'Стр. $page из $total');
+  String slideN(int n) => _t('Slide $n', '$n-slayd', 'Слайд $n');
+  String sectionN(int n) => _t('Part $n', '$n-qism', 'Часть $n');
+  String highlightsCount(int n) => _t(
+      n == 1 ? '1 highlight' : '$n highlights', '$n ta belgi', 'Выделений: $n');
+  String get makeNote => _t('Make note', 'Qayd qilish', 'В заметку');
+  String get explain => _t('Explain', 'Tushuntirish', 'Объяснить');
+  String get copy => _t('Copy', 'Nusxalash', 'Копировать');
+  String get highlights => _t('Highlights', 'Belgilar', 'Выделения');
+  String get noHighlights => _t(
+      'Select text to highlight it, make a note or ask for an explanation.',
+      'Belgilash, qayd qilish yoki tushuntirish so‘rash uchun matnni tanlang.',
+      'Выделите текст, чтобы отметить его, сделать заметку или попросить объяснение.');
+  String get makingNote => _t('Making a note…', 'Qayd tayyorlanmoqda…', 'Делаю заметку…');
+  String notesMadeFrom(int n) => _t(
+      n == 1 ? '1 note added to the course' : '$n notes added to the course',
+      'Kursga $n ta qayd qo‘shildi',
+      n == 1 ? 'В курс добавлена 1 заметка' : 'В курс добавлено заметок: $n');
+  String get noteSavedNoAi => _t(
+      'Saved as a note. Connect an AI to get a question and answer made for you.',
+      'Qayd sifatida saqlandi. Savol va javob avtomatik tayyorlanishi uchun AI ulang.',
+      'Сохранено как заметка. Подключите ИИ, чтобы вопрос и ответ составлялись сами.');
+  String get alreadyNoted => _t('The course already has this note.', 'Kursda bu qayd allaqachon bor.', 'Такая заметка в курсе уже есть.');
+  String get autoNotes => _t('Auto-notes', 'Avto-qaydlar', 'Автозаметки');
+  String get autoNotesHint => _t(
+      'While on, every page you stay on for a few seconds becomes notes in this course.',
+      'Yoqilganda, bir necha soniya o‘qigan har bir sahifangiz shu kursda qaydlarga aylanadi.',
+      'Пока включено, каждая страница, на которой вы задержались, превращается в заметки этого курса.');
+  String get autoNotesNeedAi => _t('Auto-notes need an AI. Connect one in Settings.',
+      'Avto-qaydlar uchun AI kerak. Uni Sozlamalarda ulang.', 'Для автозаметок нужен ИИ. Подключите его в настройках.');
+  String autoNotesWaiting(int page) => _t('Reading page $page…', '$page-sahifa o‘qilmoqda…', 'Читаю стр. $page…');
+  String get autoNotesWorking => _t('Writing notes…', 'Qaydlar yozilmoqda…', 'Пишу заметки…');
+  String autoNotesMade(int n) => _t(n == 1 ? '1 note' : '$n notes', '$n ta qayd', 'Заметок: $n');
+  String get pageNoted => _t('Notes made from this page', 'Bu sahifadan qaydlar olingan', 'По этой странице есть заметки');
+  String get notesFromThisPage => _t('Notes from this page', 'Bu sahifadan qaydlar', 'Заметки по странице');
+  String get notesFromMaterial => _t('Notes from this material', 'Shu materialdan qaydlar', 'Заметки из материала');
+  String get explanation => _t('Explanation', 'Tushuntirish', 'Объяснение');
+  String get saveAsNote => _t('Save as note', 'Qayd sifatida saqlash', 'Сохранить заметкой');
+  String get readingTools => _t('Reading tools', 'O‘qish vositalari', 'Инструменты чтения');
 }
 
 extension AppStringsContext on BuildContext {

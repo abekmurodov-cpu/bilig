@@ -55,6 +55,53 @@ abstract class PromptedLlm implements LlmProvider {
     return parseDrafts(raw);
   }
 
+  /// Most notes made from one marked passage.
+  static const int maxPassageNotes = 3;
+
+  static String _contextPart(String? context) {
+    final c = context?.trim() ?? '';
+    if (c.isEmpty) return '';
+    return '\n\nThe page it is on, for context only:\n'
+        '${c.length > 4000 ? c.substring(0, 4000) : c}';
+  }
+
+  @override
+  Future<List<NoteDraft>> notesFromPassage(String passage, {String? context}) async {
+    final clipped = passage.length > 4000 ? passage.substring(0, 4000) : passage;
+    final raw = await complete(
+      'A student is reading lecture material and marked the passage below. '
+      'Turn what it says into 1-$maxPassageNotes flashcard notes for a '
+      'spaced-repetition app: one per distinct fact, term, rule or idea in '
+      'the passage (one is best for a short passage). Use the page only to '
+      'understand the passage; do not make notes about the rest of it.\n'
+      'Return JSON only: {"notes": [{"front": "...", "back": "...", '
+      '"type": "fact|concept|command|code|question", "highlights": ["..."]}]}\n'
+      '- "front": a short cue to recall from: a term or a question (max ~15 words).\n'
+      '- "back": the answer or explanation, 1-3 sentences, self-contained '
+      '(it must make sense without the page). Write formulas in LaTeX between \$ signs.\n'
+      '- "highlights": 1-2 key words copied exactly from the back.\n'
+      '- Write in the same language as the passage.\n\n'
+      'Passage:\n$clipped${_contextPart(context)}',
+      json: true,
+    );
+    return parseDrafts(raw).take(maxPassageNotes).toList();
+  }
+
+  @override
+  Future<String> explainPassage(String passage, {String? context}) async {
+    final clipped = passage.length > 4000 ? passage.substring(0, 4000) : passage;
+    final text = await complete(
+      'A student is reading lecture material and asked you to explain the '
+      'passage below. Explain it simply in 2-5 short sentences: what it '
+      'means, and why it matters, with a small example if it helps. Define '
+      'any term a beginner would not know. Write in the language of the '
+      'passage. Use Markdown only for **bold** key terms and formulas in '
+      'LaTeX between \$ signs. No preamble.\n\n'
+      'Passage:\n$clipped${_contextPart(context)}',
+    );
+    return text.trim();
+  }
+
   /// Parses proposed notes, dropping empty and repeated ones.
   static List<NoteDraft> parseDrafts(String raw) {
     final decoded = decodeJsonLoose(raw);
@@ -78,6 +125,11 @@ abstract class PromptedLlm implements LlmProvider {
             (t) => t.name == '${n['type']}'.trim().toLowerCase(),
             orElse: () => KnowledgeType.concept),
         category: category.isEmpty ? null : category,
+        highlights: [
+          if (n['highlights'] is List)
+            for (final h in n['highlights'] as List)
+              if ('$h'.trim().isNotEmpty && back.contains('$h'.trim())) '$h'.trim(),
+        ],
       ));
       if (out.length == maxDrafts) break;
     }
