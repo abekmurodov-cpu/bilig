@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -160,107 +158,20 @@ String materialTag(CourseMaterial material) => _clip(material.title, 40);
 
 String _clip(String s, int max) => s.length <= max ? s : '${s.substring(0, max).trimRight()}…';
 
-/// What auto-notes is doing.
-@immutable
-class AutoNotesStatus {
-  const AutoNotesStatus({this.working = false, this.made = 0, this.error, this.pending});
-
-  final bool working;
-
-  /// Notes made in this reading session.
-  final int made;
-  final String? error;
-
-  /// The page waiting for the reader to stay on it.
-  final int? pending;
+/// The pages named in [text] like "1-3, 7, 10–12", within 1..[total],
+/// in order and without repeats. Anything unreadable is skipped.
+List<int> parsePageRanges(String text, int total) {
+  final out = <int>{};
+  final cleaned = text.replaceAll(RegExp(r'\s*[-–—]\s*'), '-');
+  for (final part in cleaned.split(RegExp(r'[,;\s]+'))) {
+    final m = RegExp(r'^(\d+)(?:-(\d+))?$').firstMatch(part.trim());
+    if (m == null) continue;
+    var a = int.parse(m.group(1)!);
+    var b = int.tryParse(m.group(2) ?? '') ?? a;
+    if (a > b) (a, b) = (b, a);
+    for (var p = a.clamp(1, total); p <= b.clamp(1, total) && a <= total; p++) {
+      out.add(p);
+    }
+  }
+  return out.toList()..sort();
 }
-
-/// Makes notes from each page the reader stays on for [dwell], once per page,
-/// one page at a time. Pages need some text to be worth a request.
-class AutoNoter {
-  AutoNoter({
-    required this.notesFromPage,
-    required this.onPageNoted,
-    this.dwell = const Duration(seconds: 15),
-    this.minChars = 120,
-    Set<int> noted = const {},
-  }) : _noted = {...noted};
-
-  final Future<List<String>> Function(String text, int page) notesFromPage;
-  final void Function(int page) onPageNoted;
-  final Duration dwell;
-  final int minChars;
-  final Set<int> _noted;
-
-  final status = ValueNotifier(const AutoNotesStatus());
-  Timer? _timer;
-  bool _enabled = false;
-  bool _busy = false;
-  bool _disposed = false;
-  final List<(int, String)> _queue = [];
-
-  bool get enabled => _enabled;
-  bool isNoted(int page) => _noted.contains(page);
-
-  set enabled(bool on) {
-    _enabled = on;
-    if (!on) {
-      _timer?.cancel();
-      _queue.clear();
-      _set(pending: null);
-    }
-  }
-
-  /// The reader is now on [page], whose text is [text].
-  void visit(int page, String text) {
-    _timer?.cancel();
-    if (!_enabled || _noted.contains(page) || text.trim().length < minChars) {
-      _set(pending: null);
-      return;
-    }
-    _set(pending: page);
-    _timer = Timer(dwell, () {
-      if (_queue.every((q) => q.$1 != page)) _queue.add((page, text));
-      _set(pending: null);
-      _pump();
-    });
-  }
-
-  Future<void> _pump() async {
-    if (_busy || _queue.isEmpty || !_enabled) return;
-    _busy = true;
-    final (page, text) = _queue.removeAt(0);
-    _set(working: true, error: null);
-    try {
-      final ids = await notesFromPage(text, page);
-      _noted.add(page);
-      if (!_disposed) onPageNoted(page);
-      _set(working: false, made: status.value.made + ids.length);
-    } catch (e) {
-      _set(working: false, error: '$e');
-    } finally {
-      _busy = false;
-    }
-    unawaited(_pump());
-  }
-
-  void _set({bool? working, int? made, Object? error = _keep, Object? pending = _keep}) {
-    if (_disposed) return;
-    final s = status.value;
-    status.value = AutoNotesStatus(
-      working: working ?? s.working,
-      made: made ?? s.made,
-      error: identical(error, _keep) ? s.error : error as String?,
-      pending: identical(pending, _keep) ? s.pending : pending as int?,
-    );
-  }
-
-  void dispose() {
-    _timer?.cancel();
-    _enabled = false;
-    _disposed = true;
-    status.dispose();
-  }
-}
-
-const Object _keep = Object();

@@ -1167,16 +1167,32 @@ class AppStrings {
       'Qayd sifatida saqlandi. Savol va javob avtomatik tayyorlanishi uchun AI ulang.',
       'Сохранено как заметка. Подключите ИИ, чтобы вопрос и ответ составлялись сами.');
   String get alreadyNoted => _t('The course already has this note.', 'Kursda bu qayd allaqachon bor.', 'Такая заметка в курсе уже есть.');
-  String get autoNotes => _t('Auto-notes', 'Avto-qaydlar', 'Автозаметки');
-  String get autoNotesHint => _t(
-      'While on, every page you stay on for a few seconds becomes notes in this course.',
-      'Yoqilganda, bir necha soniya o‘qigan har bir sahifangiz shu kursda qaydlarga aylanadi.',
-      'Пока включено, каждая страница, на которой вы задержались, превращается в заметки этого курса.');
-  String get autoNotesNeedAi => _t('Auto-notes need an AI. Connect one in Settings.',
-      'Avto-qaydlar uchun AI kerak. Uni Sozlamalarda ulang.', 'Для автозаметок нужен ИИ. Подключите его в настройках.');
-  String autoNotesWaiting(int page) => _t('Reading page $page…', '$page-sahifa o‘qilmoqda…', 'Читаю стр. $page…');
-  String get autoNotesWorking => _t('Writing notes…', 'Qaydlar yozilmoqda…', 'Пишу заметки…');
-  String autoNotesMade(int n) => _t(n == 1 ? '1 note' : '$n notes', '$n ta qayd', 'Заметок: $n');
+  String get readingNeedsAi => _t('This needs an AI. Connect one in Settings.',
+      'Buning uchun AI kerak. Uni Sozlamalarda ulang.', 'Для этого нужен ИИ. Подключите его в настройках.');
+  String get notesFromPages => _t('Notes from pages', 'Sahifalardan qaydlar', 'Заметки по страницам');
+  String get pickPagesHint => _t(
+      'Tick the pages to turn into notes. ✓ marks pages that already have notes.',
+      'Qaydga aylantiriladigan sahifalarni belgilang. ✓ — qaydlari bor sahifalar.',
+      'Отметьте страницы, из которых сделать заметки. ✓ — по странице уже есть заметки.');
+  String get thisPage => _t('This page', 'Shu sahifa', 'Эта страница');
+  String get allPages => _t('All', 'Hammasi', 'Все');
+  String get noPages => _t('None', 'Hech biri', 'Ничего');
+  String get pageRangeHint => _t('Pages, e.g. 1-3, 7', 'Sahifalar, masalan 1-3, 7', 'Страницы, напр. 1-3, 7');
+  String pageN(int n) => _t('Page $n', '$n-sahifa', 'Страница $n');
+  String makeNotesFromPages(int n) => _t(
+      n == 1 ? 'Make notes from 1 page' : 'Make notes from $n pages',
+      '$n ta sahifadan qayd qilish',
+      n == 1 ? 'Заметки из 1 страницы' : 'Заметки из страниц: $n');
+  String notingPage(int page, int done, int total) => _t(
+      'Writing notes · page $page ($done/$total)',
+      'Qaydlar yozilmoqda · $page-sahifa ($done/$total)',
+      'Пишу заметки · стр. $page ($done/$total)');
+  String notesFromPagesDone(int notes, int pages) => _t(
+      '$notes ${notes == 1 ? 'note' : 'notes'} from $pages ${pages == 1 ? 'page' : 'pages'}',
+      '$pages ta sahifadan $notes ta qayd',
+      'Заметок: $notes, страниц: $pages');
+  String get pageTooShort => _t('No text on the chosen pages to make notes from.',
+      'Tanlangan sahifalarda qayd uchun matn yo‘q.', 'На выбранных страницах нет текста для заметок.');
   String get pageNoted => _t('Notes made from this page', 'Bu sahifadan qaydlar olingan', 'По этой странице есть заметки');
   String get notesFromThisPage => _t('Notes from this page', 'Bu sahifadan qaydlar', 'Заметки по странице');
   String get notesFromMaterial => _t('Notes from this material', 'Shu materialdan qaydlar', 'Заметки из материала');

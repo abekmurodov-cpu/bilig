@@ -3,7 +3,6 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
-import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
@@ -169,51 +168,11 @@ void main() {
     expect(MaterialKind.fromName('old.doc'), MaterialKind.other);
   });
 
-  group('auto-notes', () {
-    test('notes a page once, after the reader stays on it', () {
-      fakeAsync((async) {
-        final asked = <int>[];
-        final auto = AutoNoter(
-          notesFromPage: (text, page) async {
-            asked.add(page);
-            return ['n$page'];
-          },
-          onPageNoted: (_) {},
-          dwell: const Duration(seconds: 10),
-          minChars: 5,
-        )..enabled = true;
-        auto.visit(1, 'page one text');
-        async.elapse(const Duration(seconds: 4));
-        auto.visit(2, 'page two text'); // moved on before page 1 counted
-        async.elapse(const Duration(seconds: 11));
-        expect(asked, [2]);
-        auto.visit(2, 'page two text'); // back again: already noted
-        async.elapse(const Duration(seconds: 11));
-        auto.visit(3, 'tiny'.substring(0, 2)); // too little text
-        async.elapse(const Duration(seconds: 11));
-        expect(asked, [2]);
-        expect(auto.status.value.made, 1);
-        auto.dispose();
-      });
-    });
-
-    test('does nothing while off', () {
-      fakeAsync((async) {
-        var calls = 0;
-        final auto = AutoNoter(
-          notesFromPage: (_, _) async {
-            calls++;
-            return const [];
-          },
-          onPageNoted: (_) {},
-          minChars: 1,
-        );
-        auto.visit(1, 'some text');
-        async.elapse(const Duration(minutes: 1));
-        expect(calls, 0);
-        auto.dispose();
-      });
-    });
+  test('typed page ranges', () {
+    expect(parsePageRanges('1-3, 7', 10), [1, 2, 3, 7]);
+    expect(parsePageRanges('5 – 3; 4 9-99', 10), [3, 4, 5, 9, 10]);
+    expect(parsePageRanges('0, 2,,x, 11-12', 10), [1, 2]);
+    expect(parsePageRanges('', 10), isEmpty);
   });
 
   group('notes from reading', () {
