@@ -10,13 +10,15 @@ import '../providers/navigation.dart';
 import 'note_paper_screen.dart';
 import 'theme.dart';
 import 'widgets/category_field.dart';
+import 'widgets/category_sheet.dart';
 import 'widgets/category_tree.dart';
 import 'widgets/item_tile.dart';
 import 'widgets/ios.dart';
 import 'widgets/note_detail_sheet.dart';
+import 'widgets/note_folders.dart';
 import 'widgets/undo_delete.dart';
 
-enum _NotesView { list, tree }
+enum _NotesView { folders, tree }
 
 class NotesScreen extends ConsumerStatefulWidget {
   const NotesScreen({super.key});
@@ -28,7 +30,7 @@ class NotesScreen extends ConsumerStatefulWidget {
 class _NotesScreenState extends ConsumerState<NotesScreen> {
   static const int _pageSize = 50;
 
-  _NotesView _view = _NotesView.list;
+  _NotesView _view = _NotesView.folders;
   int _visible = _pageSize;
   final _scrollController = ScrollController();
   final _search = TextEditingController();
@@ -167,7 +169,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
           ..addAll(request);
         _tags.clear();
         _search.clear();
-        _view = _NotesView.list;
+        _view = _NotesView.folders;
         _visible = _pageSize;
       });
       ref.read(notesFilterRequestProvider.notifier).clear();
@@ -209,11 +211,11 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
         context,
         title: Text(strings.navNotes),
         actions: [
-          // List or trees, both always in sight so the trees are found.
+          // Folders or trees, both always in sight so the trees are found.
           IosSegmented<_NotesView>(
             expand: false,
             segments: {
-              _NotesView.list: (CupertinoIcons.list_bullet, strings.viewList),
+              _NotesView.folders: (CupertinoIcons.folder, strings.viewFolders),
               _NotesView.tree: (CupertinoIcons.tree, strings.viewTrees),
             },
             value: _view,
@@ -293,15 +295,15 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
         ),
       ),
       body: switch (_view) {
-        _NotesView.list => LayoutBuilder(
+        _NotesView.folders => LayoutBuilder(
             builder: (context, box) {
-              if (box.maxWidth < _twoPaneWidth) return _buildList(wide: false);
+              if (box.maxWidth < _twoPaneWidth) return _buildFolders(wide: false);
               final open = _openId == null
                   ? null
                   : ref.watch(notesSortedProvider).where((n) => n.id == _openId).firstOrNull;
               return Row(
                 children: [
-                  SizedBox(width: 420, child: _buildList(wide: true)),
+                  SizedBox(width: 420, child: _buildFolders(wide: true)),
                   const VerticalDivider(width: 1),
                   Expanded(
                     child: open == null
@@ -330,6 +332,138 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
 
   /// Wider than this, the open note shows beside the list.
   static const double _twoPaneWidth = 900;
+
+  /// Where the folders are open: nothing (all courses), a course, or a topic
+  /// in one. A search, tags or several picked categories show a flat list.
+  ({String category, String? topic})? get _folder {
+    if (_categories.length != 1) return null;
+    final parts = _categories.first.split('\u001f');
+    return (category: parts.first, topic: parts.length > 1 ? parts[1] : null);
+  }
+
+  void _openFolder(String key) => setState(() {
+        _categories
+          ..clear()
+          ..add(key);
+        _visible = _pageSize;
+        _scrollController.hasClients ? _scrollController.jumpTo(0) : null;
+      });
+
+  /// Up one level: from a topic to its course, from a course to all.
+  void _folderUp() {
+    final folder = _folder;
+    setState(() {
+      _categories.clear();
+      if (folder?.topic != null) _categories.add(folder!.category);
+      _visible = _pageSize;
+    });
+  }
+
+  Widget _buildFolders({required bool wide}) {
+    final searching = _search.text.trim().isNotEmpty || _tags.isNotEmpty;
+    final folder = _folder;
+    if (searching || (_categories.isNotEmpty && folder == null)) {
+      return _buildList(wide: wide);
+    }
+    final strings = context.s;
+    final groups = ref.watch(notesByCategoryProvider);
+    final topics = ref.watch(topicInfoProvider);
+    final bottom = 24 + MediaQuery.paddingOf(context).bottom;
+
+    Widget noteTile(KnowledgeItem item) {
+      final choosing = _selected.isNotEmpty;
+      return ItemTile(
+        item: item,
+        showCategory: false,
+        selected: choosing ? _selected.contains(item.id) : null,
+        onLongPress: () => _toggleSelected(item.id),
+        onTap: choosing
+            ? () => _toggleSelected(item.id)
+            : wide
+                ? () => setState(() => _openId = item.id)
+                : () => showNoteDetailSheet(context, item),
+        selectedInPane: wide && _openId == item.id,
+      );
+    }
+
+    // All courses.
+    if (folder == null) {
+      if (groups.isEmpty) return const _EmptyNotes();
+      final entries = groups.entries.toList();
+      return ListView.separated(
+        controller: _scrollController,
+        padding: EdgeInsets.fromLTRB(16, 8, 16, bottom),
+        itemCount: entries.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        itemBuilder: (context, i) {
+          final e = entries[i];
+          final ungrouped = e.key == kUngroupedCategory;
+          return FolderTile(
+            name: e.key,
+            label: categoryDisplayName(context, e.key),
+            notes: e.value,
+            topics: topics[e.key]?.length ?? 0,
+            onTap: () => _openFolder(ungrouped ? '' : e.key),
+            onMore: () => showCategorySheet(context, e.key),
+          );
+        },
+      );
+    }
+
+    // Inside a course, or a topic of one.
+    final course = folder.category.isEmpty ? kUngroupedCategory : folder.category;
+    final inCourse = groups[course] ?? const <KnowledgeItem>[];
+    final topic = folder.topic;
+    final courseTopics = topic == null ? (topics[course] ?? const <CategoryInfo>[]) : const <CategoryInfo>[];
+    final notes = [
+      for (final n in inCourse)
+        if (topic == null ? (n.topic?.trim().isEmpty ?? true) : n.topic?.trim() == topic) n,
+    ];
+    final rows = <Widget>[
+      FolderHeader(
+        path: [categoryDisplayName(context, course), ?topic],
+        onUp: _folderUp,
+        onTitle: () => showCategorySheet(context, course),
+        actions: [
+          IconButton(
+            tooltip: strings.readAsPage,
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => NotePaperScreen(category: course, topic: topic),
+            )),
+            icon: const Icon(Icons.menu_book_outlined),
+          ),
+          IconButton(
+            tooltip: strings.moreActions,
+            onPressed: () => showCategorySheet(context, course),
+            icon: const Icon(Icons.more_horiz),
+          ),
+        ],
+      ),
+      if (courseTopics.isNotEmpty) FolderSection(strings.topics),
+      for (final t in courseTopics)
+        FolderTile(
+          name: t.name,
+          course: false,
+          notes: [for (final n in inCourse) if (n.topic?.trim() == t.name) n],
+          onTap: () => _openFolder(topicKey(folder.category, t.name)),
+        ),
+      if (courseTopics.isNotEmpty && notes.isNotEmpty) FolderSection(strings.otherNotes),
+      for (final n in notes) noteTile(n),
+    ];
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _folderUp();
+      },
+      child: ListView.separated(
+        controller: _scrollController,
+        padding: EdgeInsets.fromLTRB(16, 4, 16, bottom),
+        itemCount: rows.length,
+        separatorBuilder: (_, i) => SizedBox(height: i == 0 ? 2 : 8),
+        itemBuilder: (_, i) => rows[i],
+      ),
+    );
+  }
 
   Widget _buildList({required bool wide}) {
     final notes = _notes();
