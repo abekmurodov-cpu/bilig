@@ -192,9 +192,9 @@ class _AppShellState extends ConsumerState<AppShell> {
 /// Wider than this (a Mac window, a tablet), the tabs move to a side rail.
 const double wideLayout = 840;
 
-/// The floating iOS tab bar: a rounded glass capsule over the content with a
-/// highlight that slides to the chosen tab, and a round Capture button
-/// beside it.
+/// The floating tab bar: a rounded glass capsule over the content with a
+/// highlight that slides to the chosen tab, and the round Capture button in
+/// the middle, raised so it sits half above the bar.
 class _BottomBar extends ConsumerWidget {
   const _BottomBar({required this.tab, required this.onCapture});
 
@@ -202,6 +202,13 @@ class _BottomBar extends ConsumerWidget {
   final VoidCallback onCapture;
 
   static const double height = 64;
+
+  /// The Capture button, and how far it rises above the bar.
+  static const double button = 62;
+  static const double rise = 30;
+
+  /// The ring around the Capture button that cuts it out of the bar.
+  static const double ring = 5;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -213,24 +220,44 @@ class _BottomBar extends ConsumerWidget {
       (CupertinoIcons.bolt, CupertinoIcons.bolt_fill, strings.navPractice),
       (CupertinoIcons.gear_alt, CupertinoIcons.gear_alt_fill, strings.navSettings),
     ];
+    // Five slots: two tabs, the Capture gap, two tabs.
+    int slotOf(int i) => i < 2 ? i : i + 1;
     final bottom = MediaQuery.paddingOf(context).bottom;
+    final outer = button + ring * 2;
+
+    Widget item(int i) => _TabItem(
+          icon: i == tab ? tabs[i].$2 : tabs[i].$1,
+          label: tabs[i].$3,
+          color: i == tab ? scheme.primary : scheme.onSurface,
+          selected: i == tab,
+          onTap: () {
+            if (i != tab) HapticFeedback.selectionClick();
+            ref.read(shellTabProvider.notifier).go(i);
+          },
+        );
+
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 0, 16, bottom > 0 ? bottom : 14),
       child: SizedBox(
-        height: height,
-        child: Row(
+        height: height + rise,
+        child: Stack(
+          alignment: Alignment.topCenter,
           children: [
-            Expanded(
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: height,
               child: _Glass(
                 child: LayoutBuilder(
                   builder: (context, box) {
-                    final width = (box.maxWidth - 8) / tabs.length;
+                    final width = (box.maxWidth - 8) / 5;
                     return Stack(
                       children: [
                         AnimatedPositioned(
                           duration: const Duration(milliseconds: 320),
                           curve: Curves.easeOutBack,
-                          left: 4 + tab * width,
+                          left: 4 + slotOf(tab) * width,
                           top: 4,
                           bottom: 4,
                           width: width,
@@ -245,17 +272,11 @@ class _BottomBar extends ConsumerWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 4),
                           child: Row(
                             children: [
-                              for (var i = 0; i < tabs.length; i++)
-                                _TabItem(
-                                  icon: i == tab ? tabs[i].$2 : tabs[i].$1,
-                                  label: tabs[i].$3,
-                                  color: i == tab ? scheme.primary : scheme.onSurface,
-                                  selected: i == tab,
-                                  onTap: () {
-                                    if (i != tab) HapticFeedback.selectionClick();
-                                    ref.read(shellTabProvider.notifier).go(i);
-                                  },
-                                ),
+                              item(0),
+                              item(1),
+                              const Spacer(),
+                              item(2),
+                              item(3),
                             ],
                           ),
                         ),
@@ -265,33 +286,51 @@ class _BottomBar extends ConsumerWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 10),
-            Tooltip(
-              message: strings.capture,
-              child: Semantics(
-                button: true,
-                label: strings.capture,
-                excludeSemantics: true,
-                child: GestureDetector(
-                  onTap: () {
-                    HapticFeedback.lightImpact();
-                    onCapture();
-                  },
-                  child: Container(
-                    width: height,
-                    height: height,
-                    decoration: BoxDecoration(
-                      color: scheme.primary,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: scheme.primary.withValues(alpha: 0.35),
-                          blurRadius: 18,
-                          offset: const Offset(0, 6),
+            Positioned(
+              top: 0,
+              child: Tooltip(
+                message: strings.capture,
+                child: Semantics(
+                  button: true,
+                  label: strings.capture,
+                  excludeSemantics: true,
+                  child: GestureDetector(
+                    onTap: () {
+                      HapticFeedback.mediumImpact();
+                      onCapture();
+                    },
+                    child: Container(
+                      width: outer,
+                      height: outer,
+                      padding: const EdgeInsets.all(ring),
+                      decoration: BoxDecoration(
+                        // The page's own colour, so the button looks cut
+                        // into the bar.
+                        color: Theme.of(context).scaffoldBackgroundColor,
+                        shape: BoxShape.circle,
+                      ),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Color.lerp(scheme.primary, Colors.white, 0.12)!,
+                              scheme.primary,
+                            ],
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: scheme.primary.withValues(alpha: 0.4),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
                         ),
-                      ],
+                        child: Icon(CupertinoIcons.add, size: 30, color: scheme.onPrimary),
+                      ),
                     ),
-                    child: Icon(CupertinoIcons.add, size: 30, color: scheme.onPrimary),
                   ),
                 ),
               ),
