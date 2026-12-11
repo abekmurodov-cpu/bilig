@@ -64,9 +64,14 @@ class FolderTile extends ConsumerWidget {
       if (topics > 0) '${strings.topics.toLowerCase()}: $topics',
       if (materials > 0) '📎 $materials',
     ].join('  ·  ');
+    final dark = theme.brightness == Brightness.dark;
     return Material(
-      color: scheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(16),
+      // A sheet of paper: white on cream, lifted brown on dark.
+      color: dark ? scheme.surfaceContainer : scheme.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.8)),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,

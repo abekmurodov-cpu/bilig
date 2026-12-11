@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Splash: the Bilig logo centered on the system-theme background. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@android:color/black" />
+    <item><color android:color="#FF1C1A17" /></item>
     <item>
         <bitmap
             android:gravity="center"
