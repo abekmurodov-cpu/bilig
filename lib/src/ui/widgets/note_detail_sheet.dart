@@ -47,6 +47,10 @@ class NoteDetailView extends ConsumerStatefulWidget {
 }
 
 class _NoteDetailSheetState extends ConsumerState<NoteDetailView> {
+  /// Whether the details under the page are open. Starts closed; stays as
+  /// last chosen while the app runs.
+  static bool _detailsOpen = false;
+
   late final TextEditingController _front =
       TextEditingController(text: widget.item.front);
   late final TextEditingController _back =
@@ -247,152 +251,178 @@ class _NoteDetailSheetState extends ConsumerState<NoteDetailView> {
       children: [
         // The note as a page first; its details, edit and questions below.
         NotePaperCard(note: item),
+        // Shows or hides the details; the choice carries to the next note.
         Padding(
-          padding: const EdgeInsets.only(top: 18, bottom: 14),
+          padding: EdgeInsets.only(top: 12, bottom: _detailsOpen ? 10 : 0),
           child: Row(
             children: [
               const Expanded(child: Divider()),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.keyboard_arrow_down, size: 18, color: theme.colorScheme.outline),
-                  const SizedBox(width: 4),
-                  Text(context.s.noteDetails,
-                      style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.outline)),
-                ]),
+              Semantics(
+                button: true,
+                expanded: _detailsOpen,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () => setState(() => _detailsOpen = !_detailsOpen),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      AnimatedRotation(
+                        turns: _detailsOpen ? 0 : -0.25,
+                        duration: const Duration(milliseconds: 200),
+                        child: Icon(Icons.keyboard_arrow_down, size: 18, color: theme.colorScheme.outline),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(context.s.noteDetails,
+                          style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.outline)),
+                    ]),
+                  ),
+                ),
               ),
               const Expanded(child: Divider()),
             ],
           ),
         ),
-        Row(
-          children: [
-            TypeChip(type: item.type),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(context.s.noteType(item.type).toUpperCase(),
-                      style: theme.textTheme.labelSmall?.copyWith(
-                          letterSpacing: 1.2, fontWeight: FontWeight.w700)),
-                  if (item.category != null)
-                    Text(
-                      item.topic == null ? item.category! : '${item.category!} › ${item.topic!}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: !_detailsOpen
+              ? const SizedBox(width: double.infinity)
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        TypeChip(type: item.type),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(context.s.noteType(item.type).toUpperCase(),
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                      letterSpacing: 1.2, fontWeight: FontWeight.w700)),
+                              if (item.category != null)
+                                Text(
+                                  item.topic == null ? item.category! : '${item.category!} › ${item.topic!}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall
+                                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                                ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          // Marker-yellow, so it doesn't read as a second edit button.
+                          icon: Icon(Icons.border_color, color: Colors.amber.shade800),
+                          style: marking != null
+                              ? IconButton.styleFrom(backgroundColor: markerColor(context))
+                              : null,
+                          tooltip: context.s.marker,
+                          onPressed: () => _toggleMarker(item),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.edit_outlined),
+                          tooltip: context.s.edit,
+                          onPressed: marking != null
+                              ? null
+                              : () => setState(() => _editing = true),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.delete_outline),
+                          tooltip: context.s.delete,
+                          onPressed: _delete,
+                        ),
+                      ],
                     ),
-                ],
-              ),
-            ),
-            IconButton(
-              // Marker-yellow, so it doesn't read as a second edit button.
-              icon: Icon(Icons.border_color, color: Colors.amber.shade800),
-              style: marking != null
-                  ? IconButton.styleFrom(backgroundColor: markerColor(context))
-                  : null,
-              tooltip: context.s.marker,
-              onPressed: () => _toggleMarker(item),
-            ),
-            IconButton(
-              icon: const Icon(Icons.edit_outlined),
-              tooltip: context.s.edit,
-              onPressed: marking != null
-                  ? null
-                  : () => setState(() => _editing = true),
-            ),
-            IconButton(
-              icon: const Icon(Icons.delete_outline),
-              tooltip: context.s.delete,
-              onPressed: _delete,
-            ),
-          ],
-        ),
-        if (marking != null)
-          _MarkerBar(
-            onDone: () => _toggleMarker(item),
-            onSuggest: ref.watch(llmProvider) == null || _suggesting
-                ? null
-                : () => _suggest(item),
-            suggesting: _suggesting,
-          )
-        else
-          const SizedBox(height: 8),
-        if (_markMessage != null) ...[
-          Text(_markMessage!,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.primary)),
-          const SizedBox(height: 8),
-        ],
-        NoteBody(
-          text: item.front,
-          highlights: highlights,
-          style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-          marking: marking != null,
-          onChanged: onChanged,
-        ),
-        const SizedBox(height: 10),
-        _StatusLine(item: item),
-        const SizedBox(height: 12),
-        NoteImage(noteId: item.id),
-        const SizedBox(height: 4),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-          decoration: BoxDecoration(
-            color: theme.cardTheme.color,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(context.s.answerLabel,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                      letterSpacing: 1.2,
-                      fontWeight: FontWeight.w700,
-                      color: theme.colorScheme.primary)),
-              const SizedBox(height: 8),
-              if (item.hasAnswer)
-                NoteBody(
-                  // Code reads as code; the marker works on the text as typed.
-                  text: item.type == KnowledgeType.code &&
-                          marking == null &&
-                          !item.back!.trimLeft().startsWith('```')
-                      ? '```\n${item.back!}\n```'
-                      : item.back!,
-                  highlights: highlights,
-                  style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
-                  marking: marking != null,
-                  onChanged: onChanged,
-                )
-              else
-                Text(
-                  context.s.noAnswerYet,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                      fontStyle: FontStyle.italic,
-                      color: theme.colorScheme.onSurfaceVariant),
+                    if (marking != null)
+                      _MarkerBar(
+                        onDone: () => _toggleMarker(item),
+                        onSuggest: ref.watch(llmProvider) == null || _suggesting
+                            ? null
+                            : () => _suggest(item),
+                        suggesting: _suggesting,
+                      )
+                    else
+                      const SizedBox(height: 8),
+                    if (_markMessage != null) ...[
+                      Text(_markMessage!,
+                          style: theme.textTheme.bodySmall
+                              ?.copyWith(color: theme.colorScheme.primary)),
+                      const SizedBox(height: 8),
+                    ],
+                    NoteBody(
+                      text: item.front,
+                      highlights: highlights,
+                      style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                      marking: marking != null,
+                      onChanged: onChanged,
+                    ),
+                    const SizedBox(height: 10),
+                    _StatusLine(item: item),
+                    const SizedBox(height: 12),
+                    NoteImage(noteId: item.id),
+                    const SizedBox(height: 4),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                      decoration: BoxDecoration(
+                        color: theme.cardTheme.color,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(context.s.answerLabel,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                  letterSpacing: 1.2,
+                                  fontWeight: FontWeight.w700,
+                                  color: theme.colorScheme.primary)),
+                          const SizedBox(height: 8),
+                          if (item.hasAnswer)
+                            NoteBody(
+                              // Code reads as code; the marker works on the text as typed.
+                              text: item.type == KnowledgeType.code &&
+                                      marking == null &&
+                                      !item.back!.trimLeft().startsWith('```')
+                                  ? '```\n${item.back!}\n```'
+                                  : item.back!,
+                              highlights: highlights,
+                              style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
+                              marking: marking != null,
+                              onChanged: onChanged,
+                            )
+                          else
+                            Text(
+                              context.s.noAnswerYet,
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                  fontStyle: FontStyle.italic,
+                                  color: theme.colorScheme.onSurfaceVariant),
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (item.tags.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          for (final tag in item.tags)
+                            Chip(
+                              label: Text('#$tag'),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                        ],
+                      ),
+                    ],
+                    const Divider(height: 28),
+                    _QuestionsSection(item: item),
+                  ],
                 ),
-            ],
-          ),
         ),
-        if (item.tags.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 6,
-            runSpacing: 4,
-            children: [
-              for (final tag in item.tags)
-                Chip(
-                  label: Text('#$tag'),
-                  visualDensity: VisualDensity.compact,
-                ),
-            ],
-          ),
-        ],
-        const Divider(height: 28),
-        _QuestionsSection(item: item),
       ],
     );
   }
