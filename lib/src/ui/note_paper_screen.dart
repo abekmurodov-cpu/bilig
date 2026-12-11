@@ -404,7 +404,7 @@ class _Entry extends StatelessWidget {
 
   final KnowledgeItem note;
   final _Paper paper;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -524,4 +524,63 @@ class _DotGrid extends CustomPainter {
 
   @override
   bool shouldRepaint(_DotGrid old) => old.color != color;
+}
+
+/// One note set as a page, the way Read as a page shows it: its course and
+/// topic on top, then the note with its formatting, formulas and highlights.
+class NotePaperCard extends StatelessWidget {
+  const NotePaperCard({super.key, required this.note});
+
+  final KnowledgeItem note;
+
+  @override
+  Widget build(BuildContext context) {
+    final paper = _Paper(context);
+    final category = note.category?.trim();
+    final topic = note.topic?.trim();
+    final where = [
+      if (category != null && category.isNotEmpty) category,
+      if (topic != null && topic.isNotEmpty) topic,
+    ].join('  ›  ');
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: paper.page,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: paper.faded.withValues(alpha: 0.18)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: paper.dark ? 0.35 : 0.06),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: CustomPaint(
+          painter: _DotGrid(paper.dots),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (where.isNotEmpty)
+                  Text(where.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: appFont,
+                        fontSize: 11,
+                        letterSpacing: 1.4,
+                        fontWeight: FontWeight.w600,
+                        color: paper.accent,
+                      )),
+                _Entry(note: note, paper: paper, onTap: null),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

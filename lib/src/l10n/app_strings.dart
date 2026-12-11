@@ -106,6 +106,7 @@ class AppStrings {
   // --- Notes / tree ------------------------------------------------------
   String get viewList => _t('List', 'Ro‘yxat', 'Список');
   String get viewTree => _t('Tree', 'Daraxt', 'Дерево');
+  String get noteDetails => _t('Details, edit and questions', 'Tafsilotlar, tahrir va savollar', 'Подробности, правка и вопросы');
   String get viewFolders => _t('Folders', 'Papkalar', 'Папки');
   String get moreActions => _t('More', 'Ko‘proq', 'Ещё');
   String get viewTrees => _t('Trees', 'Daraxtlar', 'Деревья');

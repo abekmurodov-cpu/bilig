@@ -14,6 +14,7 @@ import 'format_bar.dart';
 import 'image_picking.dart';
 import 'item_tile.dart';
 import 'markable_text.dart';
+import '../note_paper_screen.dart';
 import 'note_image.dart';
 import 'note_text.dart';
 import 'undo_delete.dart';
@@ -244,6 +245,26 @@ class _NoteDetailSheetState extends ConsumerState<NoteDetailView> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // The note as a page first; its details, edit and questions below.
+        NotePaperCard(note: item),
+        Padding(
+          padding: const EdgeInsets.only(top: 18, bottom: 14),
+          child: Row(
+            children: [
+              const Expanded(child: Divider()),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.keyboard_arrow_down, size: 18, color: theme.colorScheme.outline),
+                  const SizedBox(width: 4),
+                  Text(context.s.noteDetails,
+                      style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.outline)),
+                ]),
+              ),
+              const Expanded(child: Divider()),
+            ],
+          ),
+        ),
         Row(
           children: [
             TypeChip(type: item.type),
