@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updated": "2026-12-21T22:55:00+05:00",
+  "updated": "2026-12-22T21:35:00+05:00",
   "tracker_url": "https://claude.ai/artifact/CTdo42WYHCCoqNBi9CpkNS",
   "summary": {
     "week_ending": "2026-12-21",
     "on_track": "Behind",
     "text": "Re-planned after ICPC and other problems: about 2–3 weeks shifted. LeetCode is at 3 SQL problems. DEA-C01 moves to early May; the ML Specialization is cut to Course 1.",
     "priorities": [
-      "CV v1 with ICPC (by Dec 28)",
+      "Fix arximed.dev: Download CV link, placeholders, certificate dates",
       "Cloud Practitioner Essentials (by Jan 4)",
       "2 LeetCode SQL 50 problems a day (25 by Jan 10)",
       "Sign in again to HackerRank and Skill Builder in the Claude app's browser"
@@ -21,8 +21,8 @@
       "title": "CV v1 done (1 page, GitHub + LinkedIn links, ICPC included)",
       "due": "2026-12-28",
       "area": "Career",
-      "status": "Not started",
-      "notes": "Re-planned Dec 21 (ICPC + other problems)."
+      "status": "Done",
+      "notes": "Done Dec 22 with portfolio site arximed.dev."
     },
     {
       "title": "First 10 internship applications sent",
