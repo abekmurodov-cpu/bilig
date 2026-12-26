@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-26T15:50:00+05:00",
+  "updated": "2026-12-26T15:55:00+05:00",
   "tracker_url": "https://claude.ai/artifact/CTdo42WYHCCoqNBi9CpkNS",
   "summary": {
     "week_ending": "2026-12-21",
@@ -85,11 +85,24 @@
       "status": "Not started"
     },
     {
-      "title": "ML Specialization Course 1: Supervised ML – Regression and Classification (Courses 2–3 by May if time)",
-      "due": "2027-02-28",
+      "title": "ML Specialization Course 1: Supervised ML – Regression and Classification",
+      "due": "2027-01-25",
       "area": "ML/AI",
       "status": "Not started",
-      "notes": "Free full access via IT Park, enrolled Dec 26."
+      "notes": "IT Park access until March 2027. Finish each course before opening the next."
+    },
+    {
+      "title": "ML Specialization Course 2: Advanced Learning Algorithms (open only after Course 1 is done)",
+      "due": "2027-02-22",
+      "area": "ML/AI",
+      "status": "Not started"
+    },
+    {
+      "title": "ML Specialization Course 3: Unsupervised Learning, Recommenders, RL (open only after Course 2 is done)",
+      "due": "2027-03-15",
+      "area": "ML/AI",
+      "status": "Not started",
+      "notes": "Before IT Park access ends in March"
     },
     {
       "title": "AWS Certified Data Engineer – Associate (DEA-C01) passed",
